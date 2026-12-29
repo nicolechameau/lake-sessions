@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Atelier Lake Sessions</title>
+<meta name="claude:search" content="Mini app mobile en français pour créer des visuels Lake Sessions. On y écrit des titres en police Seize Pas, chaque ligne étirée à la même largeur, et on trace une crête au doigt sur une photo pour la changer en notes rectangulaires. Export en PNG transparent. Fond ardoise sombre, couleurs brume, toison, fougère et lampe.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14181A">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lake">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{--ardoise:#14181A;--ardoise2:#1E2427;--trait:#2A3236;--brume:#A9B0AE;--toison:#DAD8D0;--fougere:#A84F27;--lampe:#E0A24A}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--ardoise);color:var(--toison);color-scheme:dark;font:19px/1.35 'IM Fell English',Georgia,serif;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:auto;min-height:100vh;min-height:100dvh;padding:12px 16px 20px;display:flex;flex-direction:column;gap:14px}
+h1,h2,p,fieldset{margin:0;padding:0;border:0;font-weight:400}
+button,label.b{font:inherit;color:var(--toison);background:var(--trait);border:0;border-radius:12px;min-height:50px;padding:0 16px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+button:disabled{opacity:.4;cursor:default}
+.go{background:var(--lampe);color:var(--ardoise);font-size:21px;min-height:56px}
+:focus-visible,input:focus-visible+span,label.b:focus-within{outline:3px solid var(--toison);outline-offset:3px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.note{color:var(--brume);font-size:17px}
+
+/* accueil */
+#accueil h1{font-size:42px;line-height:1.05;padding-top:8px}
+.card{flex:1 1 250px;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;text-decoration:none;color:var(--toison);background:var(--ardoise2)}
+.card>div{flex:1;min-height:150px;position:relative;overflow:hidden}
+.card canvas,.card svg{position:absolute;inset:0;width:100%;height:100%}
+.card canvas{object-fit:contain;padding:20px}
+.card.t>div{background:var(--brume)}
+.card p{padding:12px 18px 16px;color:var(--brume);font-size:18px}
+.card b{display:block;font-weight:400;font-size:34px;line-height:1.15;color:var(--toison)}
+
+/* outils */
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header h2{font-size:30px;line-height:1.1}
+header a{background:var(--trait);color:var(--toison);border-radius:12px;min-height:56px;padding:0 20px 0 14px;display:flex;align-items:center;gap:10px;text-decoration:none;font-size:24px;line-height:1}
+header svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+#apercu{position:sticky;top:8px;z-index:1;height:40vh;height:40dvh;border-radius:12px;background:var(--ardoise2);padding:18px;display:grid;place-items:center}
+#apercu canvas{max-width:calc(100% - 36px);max-height:calc(100% - 36px);position:absolute;inset:18px;margin:auto}
+#apercu.clair,.scene.clair{background:var(--brume)}
+textarea{font:inherit;font-size:24px;line-height:1.3;width:100%;background:var(--ardoise2);color:var(--toison);border:2px solid var(--trait);border-radius:12px;padding:12px 14px;resize:none;display:block}
+textarea:focus{outline:0;border-color:var(--brume)}
+.sw{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.sw label{cursor:pointer;text-align:center;font-size:16px;color:var(--brume);position:relative}
+.sw span{display:block;height:36px;border-radius:9px;margin:4px 4px 8px}
+.sw i{font-style:normal}
+.sw :checked+span{box-shadow:0 0 0 3px var(--ardoise),0 0 0 6px var(--toison)}
+.sw :checked~i{color:var(--toison);font-style:italic}
+.seg{display:flex;gap:6px}
+.seg label{flex:1;position:relative;cursor:pointer}
+.seg span{min-height:46px;border-radius:12px;background:var(--trait);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;font-size:18px;padding:4px 6px}
+.seg :checked+span{background:var(--toison);color:var(--ardoise)}
+
+/* tracé */
+.depart{flex:1;display:flex;flex-direction:column;gap:12px}
+.depart .b{flex:1;min-height:220px;background:var(--ardoise2);flex-direction:column;gap:18px;font-size:28px;padding:24px}
+.depart svg{width:78%;max-width:300px}
+#atelier{flex:1;display:flex;flex-direction:column;gap:14px}
+#zone{flex:1 1 320px;min-height:300px;position:relative}
+.scene{position:absolute;inset:0;margin:auto;border-radius:6px;overflow:hidden;background:var(--ardoise2)}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%}
+#dessin{touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.fini #dessin{touch-action:auto;cursor:default}
+#aide{position:absolute;left:12px;right:12px;bottom:14px;text-align:center;pointer-events:none}
+#aide span{background:var(--ardoise);border-radius:9px;padding:6px 12px;display:inline-block}
+.row{display:flex;gap:8px}.row>*{flex:1}
+
+dialog{border:0;border-radius:12px;background:var(--ardoise2);color:var(--toison);width:min(92vw,480px);padding:18px}
+dialog::backdrop{background:rgba(20,24,26,.85)}
+dialog img{display:block;max-width:100%;max-height:50vh;margin:0 auto 14px;border-radius:6px;-webkit-touch-callout:default}
+dialog.clair img{background:var(--brume)}
+dialog button{width:100%;margin-top:14px}
+#msg{min-height:24px;text-align:center}
+</style>
+</head>
+<body>
+<main id="accueil">
+  <h1>Lake Sessions</h1>
+  <a class="card t" href="#texte"><div><canvas id="demo" aria-hidden="true"></canvas></div><p><b>Texte</b>Un titre sur fond transparent, ligne par ligne.</p></a>
+  <a class="card" href="#trace"><div><svg id="crete" viewBox="0 0 1080 810" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="tarn.jpg" width="1080" height="810"/></svg></div><p><b>Tracé</b>Dessine une crête au doigt, elle devient des notes.</p></a>
+</main>
+
+<main id="texte" hidden>
+  <header><a href="#accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4M11 5l-7 7 7 7"/></svg>Accueil</a><h2>Texte</h2></header>
+  <div id="apercu"><canvas id="titre" role="img" aria-label="Aperçu du titre"></canvas></div>
+  <label><span class="vh">Ton texte</span><textarea id="saisie" rows="3" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Une ligne par retour à la ligne"></textarea></label>
+  <p class="note" id="manque" role="status" hidden></p>
+  <fieldset class="sw" id="coulT" aria-label="Couleur du texte"></fieldset>
+  <fieldset class="seg" id="fondu" aria-label="Remplissage"></fieldset>
+  <button class="go" id="saveT">Enregistrer en PNG</button>
+  <p id="msgT" class="note" role="status"></p>
+</main>
+
+<main id="trace" hidden>
+  <header><a href="#accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4M11 5l-7 7 7 7"/></svg>Accueil</a><h2>Tracé</h2></header>
+  <input class="vh" type="file" id="fichier" accept="image/*" tabindex="-1" aria-label="Photo de fond">
+  <div class="depart" id="depart">
+    <button class="b" id="choisir"><svg id="picto" viewBox="0 0 540 222" aria-hidden="true"></svg>Choisir une photo</button>
+    <button id="sans">Dessiner sans photo</button>
+    <p id="erreur" class="note" role="status"></p>
+  </div>
+  <div id="atelier" hidden>
+    <div id="zone"><div class="scene" id="scene"><canvas id="photo"></canvas><canvas id="dessin" role="img" aria-label="Zone de dessin"></canvas><p id="aide"><span>Suis la crête avec ton doigt</span></p></div></div>
+    <div id="outils1" class="row"><button id="annuler">Annuler</button><button id="effacer">Effacer</button><button id="changer">Photo</button></div>
+    <button class="go" id="suite">Choisir la couleur</button>
+    <div id="outils2" hidden style="display:flex;flex-direction:column;gap:14px">
+      <fieldset class="sw" id="coulC" aria-label="Couleur du tracé"></fieldset>
+      <fieldset class="seg" id="pas" aria-label="Taille des notes"></fieldset>
+      <fieldset class="seg" id="cadre" aria-label="Contenu du PNG"></fieldset>
+      <div class="row"><button id="retour" style="flex:.6">Redessiner</button><button class="go" id="saveC">Enregistrer en PNG</button></div>
+      <p id="msgC" class="note" role="status"></p>
+    </div>
+  </div>
+</main>
+
+<dialog id="feuille"><img id="rendu" alt="Ton image PNG"><p>Appui long sur l'image, puis « Enregistrer dans Photos ».</p><button id="fermer">Fermer</button></dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const COUL=[['ardoise','Ardoise','#14181A'],['toison','Toison','#DAD8D0'],['brume','Brume','#A9B0AE'],['fougere','Fougère','#A84F27'],['lampe','Lampe','#E0A24A']];
+const hex=k=>COUL.find(c=>c[0]===k)[2];
+const surClair=k=>k==='ardoise'||k==='fougere'; // couleurs sombres : aperçu sur brume
+const MAX=16e6; // limite de surface d'un canvas sur iPhone
+
+/* ---------- réglages mémorisés ---------- */
+const S={texte:'Lake\nSessions',coulT:'toison',fondu:'oui',coulC:'fougere',pas:'32',cadre:'seul'};
+try{Object.assign(S,JSON.parse(localStorage.getItem('atelier-lake')||'{}'))}catch{}
+const garder=()=>{try{localStorage.setItem('atelier-lake',JSON.stringify(S))}catch{}};
+function choix(id,opts,html,cb){
+  $(id).innerHTML=opts.map(o=>`<label><input class="vh" type="radio" name="${id}" id="${id}-${o[0]}" value="${o[0]}"${S[id]===o[0]?' checked':''}>${html(o)}</label>`).join('');
+  $(id).addEventListener('change',e=>{S[id]=e.target.value;garder();cb()});
+}
+const pastille=o=>`<span style="background:${o[2]}${o[0]==='ardoise'?';border:1px solid #566166':''}"></span><i>${o[1]}</i>`;
+const segment=o=>`<span>${o[1]}</span>`;
+
+/* ---------- texte en Seize Pas ---------- */
+const GLYPHES=new Set(" !&'+,-./0123456789:?ABCDEFGHIJKLMNOPQRSTUVWXYZÀÂÈÉÊËÎÔÙÛ–’");
+function nettoyer(t){
+  const perdus=new Set();
+  const lignes=t.toUpperCase().replace(/Œ/g,'OE').replace(/Æ/g,'AE').replace(/—/g,'–').split('\n').map(l=>[...l.normalize('NFC')].map(c=>{
+    if(GLYPHES.has(c))return c;
+    if(/\s/.test(c))return ' ';
+    const n=c.normalize('NFD')[0];
+    if(GLYPHES.has(n))return n;
+    perdus.add(c);return '';
+  }).join('').trim()).filter(Boolean);
+  return{lignes,perdus:[...perdus]};
+}
+/* Mêmes proportions que les titres du kit : chaque ligne occupe toute la largeur,
+   le fondu va de 20 % à 100 % d'opacité entre 0,981 et 0,405 em au-dessus de la ligne de base. */
+function dessinerTitre(cv,lignes,coul,fondu,W){
+  const c=cv.getContext('2d'),marge=W*30/1561,utile=W-2*marge,gap=utile*145/1501,police=n=>`${n}px 'Seize Pas'`;
+  c.font=police(1000);
+  let y=marge;
+  const L=lignes.map(t=>{
+    const m=c.measureText(t),k=utile/(m.actualBoundingBoxLeft+m.actualBoundingBoxRight),base=y+m.actualBoundingBoxAscent*k;
+    y=base+m.actualBoundingBoxDescent*k+gap;
+    return{t,fs:1000*k,x:marge+m.actualBoundingBoxLeft*k,base};
+  });
+  const H=y-gap+marge,z=Math.min(1,8000/H,Math.sqrt(MAX/(W*H)));
+  cv.width=Math.round(W*z);cv.height=Math.max(1,Math.round(H*z));
+  c.scale(z,z);
+  for(const l of L){
+    c.font=police(l.fs);
+    if(fondu){const g=c.createLinearGradient(0,l.base-.981*l.fs,0,l.base-.405*l.fs);g.addColorStop(0,coul+'33');g.addColorStop(1,coul);c.fillStyle=g}
+    else c.fillStyle=coul;
+    c.fillText(l.t,l.x,l.base);
+  }
+}
+function majTexte(){
+  const{lignes,perdus}=nettoyer(S.texte);
+  $('titre').hidden=$('saveT').disabled=!lignes.length;
+  if(lignes.length)dessinerTitre($('titre'),lignes,hex(S.coulT),S.fondu==='oui',1080);
+  $('apercu').className=surClair(S.coulT)?'clair':'';
+  $('manque').hidden=!perdus.length;
+  $('manque').textContent=perdus.length?`Absent de la police : ${perdus.join(' ')}`:'';
+}
+
+/* ---------- notes ---------- */
+/* Proportions de la story « carton du jour » : 32 pas pour 1080 px, un degré tous les 22 px. */
+const geo=(W,n)=>{const p=W/n,d=p*22/33.75;return{p,d,h:d*15.8/22,j:p*6/33.75,r:d*4.1/22}};
+function fondre(rangs){ // pas voisins de même hauteur = une note, coupée tous les 4 pas
+  const o=[];let s=0;
+  for(let i=1;i<=rangs.length;i++)if(i===rangs.length||rangs[i]!==rangs[s]||i-s>=4){if(rangs[s]!=null)o.push([s,i-s,rangs[s]]);s=i}
+  return o;
+}
+const rect=(n,g)=>({x:n[0]*g.p+g.j/2,y:n[2]*g.d+(g.d-g.h)/2,w:n[1]*g.p-g.j,h:g.h,r:g.r});
+const svgNotes=(rangs,W,y0,coul)=>{const g=geo(W,rangs.length);return fondre(rangs).map(n=>{const r=rect(n,g);return`<rect x="${r.x}" y="${r.y+y0}" width="${r.w}" height="${r.h}" rx="${r.r}" fill="${coul}"/>`}).join('')};
+const TARN=[2,2,2,2,2,3,3,4,4,4,4,5,6,6,6,7,8,8,8,8,7,6,6,5,4,3,2,2,2,1,1,0];
+$('crete').insertAdjacentHTML('beforeend',svgNotes(TARN,1080,267,hex('fougere')));
+$('picto').innerHTML=svgNotes([9,8,8,6,5,4,2,1,1,0,1,3,4,4,6,8],540,2,hex('fougere'));
+
+/* ---------- atelier de tracé ---------- */
+let F=null,traits=[],courant=null,fini=false,anim=0;
+/* Hauteur de chaque pas : moyenne du trait dans la colonne. Le dernier passage l'emporte. */
+function relever(){
+  const n=+S.pas,g=geo(F.w,n),col=Array(n).fill(null);
+  for(const t of courant?[...traits,courant]:traits){
+    let c=-1,som=0,nb=0;
+    const point=(x,y)=>{const k=Math.max(0,Math.min(n-1,Math.floor(x/g.p)));if(k!==c){c=k;som=nb=0}som+=y;nb++;col[k]=som/nb};
+    point(...t[0]);
+    for(let i=1;i<t.length;i++){const[a,b]=t[i-1],[x,y]=t[i],m=Math.ceil(Math.hypot(x-a,y-b)/(g.p/8))||1;for(let j=1;j<=m;j++)point(a+(x-a)*j/m,b+(y-b)*j/m)}
+  }
+  return{g,notes:fondre(col.map(y=>y==null?null:Math.floor(y/g.d)))};
+}
+function peindre(c,{g,notes},coul,combien=notes.length){
+  c.fillStyle=coul;
+  for(const n of notes.slice(0,combien)){const r=rect(n,g);c.beginPath();if(c.roundRect)c.roundRect(r.x,r.y,r.w,r.h,r.r);else c.rect(r.x,r.y,r.w,r.h);c.fill()}
+}
+function rendre(combien){
+  if(!F)return;
+  const cv=$('dessin'),c=cv.getContext('2d'),z=cv.width/F.w;
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.setTransform(z,0,0,z,0,0);
+  if(traits.length&&!courant)peindre(c,relever(),hex(S.coulC),combien);
+  if(courant){
+    c.globalAlpha=.35;peindre(c,relever(),hex(S.coulC));c.globalAlpha=1;
+    c.strokeStyle='#DAD8D0';c.lineWidth=3*devicePixelRatio/z;c.lineCap=c.lineJoin='round';
+    c.beginPath();c.moveTo(...courant[0]);for(const p of courant)c.lineTo(...p);c.stroke();
+  }
+  $('aide').hidden=!!(traits.length||courant);
+  $('annuler').disabled=$('effacer').disabled=$('suite').disabled=!traits.length;
+  $('scene').classList.toggle('clair',!F.photo&&surClair(S.coulC));
+}
+function jouer(){ // les notes se posent de gauche à droite
+  cancelAnimationFrame(anim);
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return rendre();
+  const tot=relever().notes.length,t0=performance.now();
+  const f=t=>{const k=Math.min(1,Math.max(0,t-t0)/450);rendre(Math.ceil(k*tot));if(k<1)anim=requestAnimationFrame(f)};
+  anim=requestAnimationFrame(f);
+}
+function caler(){
+  if(!F||$('atelier').hidden||$('trace').hidden)return;
+  const z=$('zone'),k=Math.min(z.clientWidth/F.w,z.clientHeight/F.h),w=F.w*k,h=F.h*k;
+  $('scene').style.width=w+'px';$('scene').style.height=h+'px';
+  $('dessin').width=Math.round(w*devicePixelRatio);$('dessin').height=Math.round(h*devicePixelRatio);
+  rendre();
+}
+function etape(f){
+  fini=f;$('atelier').classList.toggle('fini',f);
+  $('outils1').hidden=$('suite').hidden=f;$('outils2').hidden=!f;
+  $('msgC').textContent='';caler();
+}
+function ouvrir(img){
+  const p=$('photo');
+  if(img){
+    const k=Math.min(1,2160/Math.max(img.naturalWidth,img.naturalHeight));
+    F={w:Math.round(img.naturalWidth*k),h:Math.round(img.naturalHeight*k),photo:true};
+    p.width=F.w;p.height=F.h;p.getContext('2d').drawImage(img,0,0,F.w,F.h);
+  }else F={w:1080,h:1350,photo:false};
+  p.hidden=!img;
+  $('cadre-photo').disabled=!img;$('cadre-photo').parentNode.hidden=!img;
+  if(!img&&S.cadre==='photo'){S.cadre='seul';$('cadre-seul').checked=true}
+  traits=[];courant=null;
+  $('depart').hidden=true;$('atelier').hidden=false;$('erreur').textContent='';
+  etape(false);
+}
+$('fichier').addEventListener('change',e=>{
+  const f=e.target.files[0];e.target.value='';
+  if(!f)return;
+  const u=URL.createObjectURL(f),i=new Image();
+  i.onload=()=>{ouvrir(i);URL.revokeObjectURL(u)};
+  i.onerror=()=>{URL.revokeObjectURL(u);$('atelier').hidden=true;$('depart').hidden=false;$('erreur').textContent="Cette photo ne s'ouvre pas. Essaie un JPEG ou un PNG."};
+  i.src=u;
+});
+$('choisir').onclick=$('changer').onclick=()=>$('fichier').click();
+$('sans').onclick=()=>ouvrir(null);
+$('annuler').onclick=()=>{cancelAnimationFrame(anim);traits.pop();rendre()};
+$('effacer').onclick=()=>{cancelAnimationFrame(anim);traits=[];rendre()};
+$('suite').onclick=()=>etape(true);
+$('retour').onclick=()=>etape(false);
+const d=$('dessin');let doigt=null;
+const pos=e=>{const b=d.getBoundingClientRect(),q=(v,m)=>Math.max(0,Math.min(m,v));return[q((e.clientX-b.left)/b.width*F.w,F.w-.01),q((e.clientY-b.top)/b.height*F.h,F.h-.01)]};
+d.addEventListener('pointerdown',e=>{if(fini||doigt!==null||e.button)return;e.preventDefault();cancelAnimationFrame(anim);doigt=e.pointerId;try{d.setPointerCapture(doigt)}catch{}courant=[pos(e)];rendre()});
+d.addEventListener('pointermove',e=>{if(e.pointerId!==doigt)return;const l=e.getCoalescedEvents?.()||[];for(const p of l.length?l:[e])courant.push(pos(p));rendre()});
+const lever=e=>{if(e.pointerId!==doigt)return;doigt=null;traits.push(courant);courant=null;jouer()};
+d.addEventListener('pointerup',lever);d.addEventListener('pointercancel',lever);
+const ro=new ResizeObserver(caler);ro.observe($('zone'));
+
+function imageTrace(){
+  const R=relever(),cv=document.createElement('canvas'),c=cv.getContext('2d');
+  if(S.cadre==='seul'){
+    const b=R.notes.map(n=>rect(n,R.g)),m=R.g.j,x=Math.min(...b.map(r=>r.x))-m,y=Math.min(...b.map(r=>r.y))-m,w=Math.max(...b.map(r=>r.x+r.w))+m-x,h=Math.max(...b.map(r=>r.y+r.h))+m-y;
+    const z=Math.min(2160/w,4000/h,Math.sqrt(MAX/(w*h)));
+    cv.width=Math.round(w*z);cv.height=Math.round(h*z);c.scale(z,z);c.translate(-x,-y);
+  }else{
+    const z=S.cadre==='photo'?1:Math.min(2160/F.w,Math.sqrt(MAX/(F.w*F.h)));
+    cv.width=Math.round(F.w*z);cv.height=Math.round(F.h*z);
+    if(S.cadre==='photo')c.drawImage($('photo'),0,0);
+    c.scale(z,z);
+  }
+  peindre(c,R,hex(S.coulC));
+  return cv;
+}
+
+/* ---------- enregistrement ---------- */
+let dl=null;
+window.claude?.use?.('downloads').then(x=>dl=x).catch(()=>{});
+async function enregistrer(cv,nom,msg,clair){
+  msg.textContent='';
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+  if(!blob){msg.textContent="L'image n'a pas pu être créée. Réessaie.";return}
+  try{
+    if(dl){await dl.save({filename:nom,data:blob});msg.textContent='PNG prêt.';return}
+    if(!window.claude){
+      const f=new File([blob],nom,{type:'image/png'});
+      if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return}
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nom;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);msg.textContent='PNG téléchargé.';return;
+    }
+  }catch(e){if(e?.code==='declined'||e?.name==='AbortError')return}
+  // sinon : l'image s'affiche, à garder par appui long
+  const l=new FileReader();l.onload=()=>{$('rendu').src=l.result;$('feuille').className=clair?'clair':'';$('feuille').showModal()};l.readAsDataURL(blob);
+}
+$('fermer').onclick=()=>$('feuille').close();
+const slug=t=>t.normalize('NFD').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase().slice(0,40)||'titre';
+$('saveT').onclick=()=>{
+  const{lignes}=nettoyer(S.texte),cv=document.createElement('canvas');
+  dessinerTitre(cv,lignes,hex(S.coulT),S.fondu==='oui',2160);
+  enregistrer(cv,`${slug(lignes.join(' '))}-${S.coulT}.png`,$('msgT'),surClair(S.coulT));
+};
+$('saveC').onclick=()=>enregistrer(imageTrace(),`trace-${S.coulC}.png`,$('msgC'),surClair(S.coulC));
+
+/* ---------- démarrage ---------- */
+choix('coulT',COUL,pastille,majTexte);
+choix('fondu',[['oui','Dégradé'],['non','Couleur pleine']],segment,majTexte);
+choix('coulC',COUL,pastille,()=>rendre());
+choix('pas',[['16','Grosses'],['32','Normales'],['64','Fines']],segment,()=>rendre());
+choix('cadre',[['seul','Tracé seul'],['cadre','Cadre entier'],['photo','Avec la photo']],segment,()=>{});
+$('saisie').value=S.texte;
+$('saisie').addEventListener('input',e=>{S.texte=e.target.value;garder();majTexte()});
+function aller(){
+  const v=['texte','trace'].includes(location.hash.slice(1))?location.hash.slice(1):'accueil';
+  for(const m of document.querySelectorAll('main'))m.hidden=m.id!==v;
+  scrollTo(0,0);caler();
+}
+addEventListener('hashchange',aller);aller();
+const pret=()=>{dessinerTitre($('demo'),['TRACK 3'],hex('ardoise'),true,1080);majTexte()};
+document.fonts.load("100px 'Seize Pas'").then(pret,pret);
+if(!window.claude&&'serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
