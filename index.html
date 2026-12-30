@@ -13,8 +13,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lake">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="fonts.css?v=8">
-<link rel="stylesheet" href="leaflet.css?v=8">
+<link rel="stylesheet" href="fonts.css?v=9">
+<link rel="stylesheet" href="leaflet.css?v=9">
 <style>
 :root{--ardoise:#14181A;--ardoise2:#1E2427;--trait:#2A3236;--brume:#A9B0AE;--toison:#DAD8D0;--fougere:#A84F27;--lampe:#E0A24A}
 :root{--haut:env(safe-area-inset-top,0px)}
@@ -202,7 +202,6 @@ input[type=password]{font:inherit;font-size:22px;width:100%;min-height:52px;back
 #synthese th i{font-size:14px;color:var(--brume)}
 #synthese td{font-size:21px}
 #synthese .mots td{font-size:15px}
-#plusM b{font-weight:400;color:var(--lampe)}
 #synthese .mal{color:var(--lampe)}
 #sources{font-size:18px}
 #sources th:first-child{width:26%}
@@ -266,6 +265,8 @@ textarea:focus{outline:0;border-color:var(--brume)}
 .fini #dessin{touch-action:auto;cursor:default}
 #aide{position:absolute;left:12px;right:12px;bottom:14px;text-align:center;pointer-events:none}
 #aide span{background:var(--ardoise);border-radius:9px;padding:6px 12px;display:inline-block}
+.bouton{display:flex;align-items:center;justify-content:center;min-height:50px;padding:0 16px;border-radius:12px;background:var(--trait);color:var(--toison);text-decoration:none;line-height:1.1}
+#majM:empty{display:none}
 .row{display:flex;gap:8px}.row>*{flex:1}
 
 dialog{border:0;border-radius:12px;background:var(--ardoise2);color:var(--toison);width:min(92vw,480px);padding:18px}
@@ -294,15 +295,16 @@ dialog button{width:100%;margin-top:14px}
   <nav class="jours" id="joursM" aria-label="Jour de prévision"></nav>
   <p class="de" id="lieuM"></p>
   <div id="ciel"></div>
-  <section class="bloc" aria-label="Prévision par altitude"><table id="synthese"></table><p class="note" id="plusM"></p></section>
+  <section class="bloc" aria-label="Prévision par altitude"><table id="synthese"></table></section>
   <section class="bloc" aria-label="Détail par altitude"><div class="alt" role="group" aria-label="Altitude"></div>
     <h2>Pluie et neige</h2><div id="courbe"></div>
     <h2>Source par source</h2><table id="sources"></table></section>
-  <section class="bloc"><h2>Autres bulletins</h2>
+  <section class="bloc"><h2>Autres sites météo</h2>
     <a class="lien" href="https://weather.metoffice.gov.uk/specialist-forecasts/mountain/lake-district" target="_blank" rel="noopener">Met Office, montagne (en anglais)</a>
-    <a class="lien" href="https://www.mwis.org.uk/forecasts/english-and-welsh/lake-district" target="_blank" rel="noopener">MWIS, Lake District (en anglais)</a></section>
+    <a class="lien" href="https://www.mwis.org.uk/forecasts/english-and-welsh/lake-district" target="_blank" rel="noopener">MWIS, Lake District (en anglais)</a>
+    <a class="lien" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo, données de cette page</a></section>
   <button id="rafraichir">Actualiser</button>
-  <p class="note centre" role="status"><span id="majM"></span> Données <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+  <p class="note centre" role="status" id="majM"></p>
 </main>
 
 <main id="verrou" class="onglet" hidden>
@@ -610,9 +612,9 @@ document.fonts.load("100px 'Seize Pas'").then(pret,pret);
 if(!window.claude&&'serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
-<script src="leaflet.js?v=8"></script>
-<script src="direct.js?v=8"></script>
-<script src="meteo.js?v=8"></script>
-<script src="programme.js?v=8"></script>
+<script src="leaflet.js?v=9"></script>
+<script src="direct.js?v=9"></script>
+<script src="meteo.js?v=9"></script>
+<script src="programme.js?v=9"></script>
 </body>
 </html>

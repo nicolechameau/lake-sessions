@@ -23,20 +23,12 @@ function aAlt(h,s,v,i,z){
   for(let k=1;k<N.length;k++)if(z<=N[k][0])return N[k-1][1]+(N[k][1]-N[k-1][1])*(z-N[k-1][0])/(N[k][0]-N[k-1][0]);
   return N[N.length-1][1];
 }
-/* Altitude du 0 °C : interpolée entre les niveaux de pression, en partant du haut. */
-function zero(h,s,i){
-  const N=NIVEAUX.map(p=>[h[`geopotential_height_${p}hPa${s}`]?.[i],h[`temperature_${p}hPa${s}`]?.[i]]);
-  if(N.some(n=>n[0]==null||n[1]==null))return null;
-  if(N[3][1]>0)return N[3][0];
-  for(let k=2;k>=0;k--)if(N[k][1]>0)return N[k][0]+(N[k+1][0]-N[k][0])*N[k][1]/(N[k][1]-N[k+1][1]);
-  return 0;
-}
 const plein=a=>a.length&&a.every(x=>x!=null)?a:null,moy=a=>a&&a.reduce((x,y)=>x+y,0)/a.length,mx=a=>a&&Math.max(...a),mn=a=>a&&Math.min(...a);
 const H24=[...Array(24).keys()],JOURNEE=H24.slice(8,18);
 /* Un modèle, un jour : trois altitudes, plus ce qui vaut pour toute la journée. */
 function resumer(h,m,z){
-  const s='_'+m,sol=(k,H)=>plein(H.map(i=>h[k+s]?.[i])),P=sol('precipitation',H24),Z=plein(JOURNEE.map(i=>zero(h,s,i)));
-  return{pj:P&&JOURNEE.reduce((a,i)=>a+P[i],0),nuages:moy(sol('cloud_cover',JOURNEE)),raf:mx(sol('wind_gusts_10m',JOURNEE)),vis:mediane(JOURNEE.map(i=>h['visibility'+s]?.[i])),zb:mn(Z),zh:mx(Z),
+  const s='_'+m,sol=(k,H)=>plein(H.map(i=>h[k+s]?.[i])),P=sol('precipitation',H24);
+  return{pj:P&&JOURNEE.reduce((a,i)=>a+P[i],0),nuages:moy(sol('cloud_cover',JOURNEE)),raf:mx(sol('wind_gusts_10m',JOURNEE)),vis:mediane(JOURNEE.map(i=>h['visibility'+s]?.[i])),
     a:z.map((alt,n)=>{
       const v=(bas,haut,H)=>n?plein(H.map(i=>aAlt(h,s,haut,i,alt))):sol(bas,H);
       const T=v('temperature_2m','temperature',H24),t=T&&JOURNEE.map(i=>T[i]),R=v('relative_humidity_2m','relative_humidity',JOURNEE);
@@ -93,7 +85,6 @@ async function charger(force){
 async function bulletin(){
   try{const r=await fetch(BULLETIN,{cache:'no-store'});if(!r.ok)throw 0;B=await r.json();ecrire('lake-bulletin',B);etatB=''}catch{etatB='injoignable'}
 }
-const quand=t=>new Date(t).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).replace(':','h');
 const med=(d,k,a)=>mediane((M.j[d]||[]).map(x=>a==null?x[k]:x.a[a][k]));
 const trail=j=>j[5]>500;
 
@@ -132,12 +123,6 @@ function phraseVue(d){
   if(v[2]===2)return'Visibilité faible à 800 m, correcte en dessous.';
   return v[0]?'Visibilité moyenne dès la vallée.':v[1]?'Visibilité moyenne à partir de 500 m.':'Visibilité moyenne à 800 m, bonne en dessous.';
 }
-/* Les sources se contredisent : le dire, la médiane le cacherait. */
-function desaccord(L){
-  const e=(k,u,s)=>{const v=L.map(x=>x.a[2][k]).filter(x=>x!=null);return v.length>1&&Math.max(...v)-Math.min(...v)>=s?`de ${nb(Math.min(...v))} à ${nb(Math.max(...v))} ${u}`:''};
-  const v=e('vent','km/h',25),n=e('neige','cm',8),p=e('pluie','mm',8),t=[v&&'vent '+v,n&&'neige '+n,p&&'pluie '+p].filter(Boolean).join(', ');
-  return t?` <b>Écart entre sources à 800 m : ${t}.</b>`:'';
-}
 const deg=(d,a)=>`${nb(med(d,'min',a))} / ${nb(med(d,'max',a))}`;
 
 /* Petit composant du Programme */
@@ -165,7 +150,7 @@ function photo(){
   if(!p||!/^https:\/\/lakedistrict\.gov\.uk\//.test(p.url)){f.hidden=true;return}
   if(!$('etat').open||vuePhoto===p.url)return;
   vuePhoto=p.url;f.hidden=false;
-  f.innerHTML=`<img src="${esc(p.url)}" alt="${esc(p.fr||p.en)}" referrerpolicy="no-referrer"><figcaption>${esc(p.fr||p.en)}${p.date?`. ${jourB(p.date).replace(/^./,c=>c.toUpperCase())}${p.heure?' à '+esc(p.heure).replace(':','h'):''}`:''}. Photo Fell Top Assessors.</figcaption>`;
+  f.innerHTML=`<img src="${esc(p.url)}" alt="${esc(p.fr||p.en)}" referrerpolicy="no-referrer"><figcaption>${esc(p.fr||p.en)}${p.date?`. ${jourB(p.date).replace(/^./,c=>c.toUpperCase())}${p.heure?' à '+esc(p.heure).replace(':','h'):''}`:''}</figcaption>`;
   f.querySelector('img').onerror=()=>{f.hidden=true;vuePhoto=''};
 }
 /* Webcams : une seule ouverte à la fois, et rien ne se charge avant le toucher. */
@@ -184,7 +169,7 @@ $('cams').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const ouverte=b.getAttribute('aria-expanded')==='true';fermerCam();if(ouverte)return;
   const c=CAMS[b.dataset.cam];b.setAttribute('aria-expanded',true);b.querySelector('em').textContent='Fermer';
-  b.insertAdjacentHTML('afterend',`<div class="ecran"><div class="cadre"><iframe src="${esc(c[2])}" title="Webcam ${c[0]}" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="origin"></iframe></div><a class="lien" href="${c[3]}" target="_blank" rel="noopener">Rien ne s’affiche ? Ouvrir le site</a></div>`);
+  b.insertAdjacentHTML('afterend',`<div class="ecran"><div class="cadre"><iframe src="${esc(c[2])}" title="Webcam ${c[0]}" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="origin"></iframe></div><a class="lien" href="${c[3]}" target="_blank" rel="noopener">Ouvrir le site</a></div>`);
   if(c[4]){const f=document.querySelector('.cadre iframe');f.style.cssText=`width:${c[4]}px;height:${c[4]*9/16}px;transform:scale(${f.parentNode.clientWidth/c[4]})`} // lecteur de taille fixe : réduit à la largeur du téléphone
 });
 $('etat').addEventListener('toggle',()=>{if($('etat').open)photo();else fermerCam()});
@@ -196,10 +181,10 @@ function dessinerBulletin(){
   return`<p class="note">Sommet du Helvellyn, ${date} à ${esc(B.heure).replace(':','h')}${vieux?'. <i>Pas de relevé plus récent.</i>':''}</p>
   <dl class="mes">${Object.entries(MES).filter(([k])=>B.mesures[k]).map(([k,l])=>`<div><dt>${l}</dt><dd>${mesure(k,B.mesures[k])}</dd></div>`).join('')}</dl>
   ${B.conditions_fr?.length?`<p><i>${esc(B.conditions_fr.map((c,i)=>i?c[0].toLowerCase()+c.slice(1):c).join(', '))}</i></p>`:''}
-  <p id="btxt" class="${lu?'':'court'}" lang="${vo||!B.fr?'en':'fr'}">${esc(vo||!B.fr?B.en:B.fr)}</p>
+  <p id="btxt" class="${lu?'':'court'}" lang="${B.fr?'fr':'en'}">${esc(B.fr||B.en)}</p>
   ${B.fr?'':'<p class="note">Traduction pas encore prête, voici le texte anglais.</p>'}
-  <div class="row"><button data-b="lu">${lu?'Réduire':'Lire tout'}</button>${B.fr?`<button data-b="vo">${vo?'En français':'En anglais'}</button>`:''}</div>
-  <p class="note">Relevé des Fell Top Assessors, traduit automatiquement. <a href="${WEATHERLINE}" target="_blank" rel="noopener">Source : Weatherline</a>${etatB?'. Dernière version gardée sur ce téléphone.':''}</p>`;
+  <div class="row"><button data-b="lu">${lu?'Réduire':'Lire tout'}</button><a class="bouton" href="${WEATHERLINE}" target="_blank" rel="noopener">Weatherline</a></div>
+  ${etatB?'<p class="note">Hors ligne : dernière version gardée.</p>':''}`;
 }
 /* Pluie et neige heure par heure, à l'altitude choisie : rythme moyen des sources, totaux du tableau. */
 function courbe(L){
@@ -222,7 +207,7 @@ function courbe(L){
   const tot=v=>v.reduce((a,b)=>a+b,0),pl=nb(tot(p),tot(p)<1?1:0),ne=nb(tot(n),tot(n)<1?1:0);
   return`<div class="profil"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sur la journée : ${pl} mm de pluie et ${ne} cm de neige">${g}${trait(p,BLEU)}${trait(n,BLANC)}</svg></div><p class="legende"><span><i style="background:${BLEU}"></i>Pluie, mm/h</span><span><i style="background:${BLANC}"></i>Neige, cm/h</span></p>`;
 }
-let lu=false,vo=false;
+let lu=false;
 function dessiner(){
   $('bulletin').innerHTML=dessinerBulletin();$('resume').textContent=resumeB();photo();
   const j=JOURS[actif],d=j[0],z=alts(d),L=M.j[d]||[],c=ciel(d);
@@ -232,16 +217,15 @@ function dessiner(){
   $('lieuM').textContent=j[2];
   $('ciel').innerHTML=c?`${icone(c)}<div><p>${CIELS[c][0]}</p><p class="note">${phraseVue(d)}</p></div>`:`<p class="note">${etat||'Pas encore prévu.'}</p>`;
   $('synthese').innerHTML=`<thead><tr><th scope="col"></th>${tete}</tr></thead><tbody>${
-    rang('Temp. max','°C',a=>nb(med(d,'max',a)))+rang('Temp. min','°C',a=>nb(med(d,'min',a)))+rang('Chute de neige','cm',a=>nb(med(d,'neige',a)))+rang('Neige au sol','cm',a=>nb(M.sol?.[d]?.[a]))+rang('Pluie','mm',a=>nb(med(d,'pluie',a)))+rang('Vent','km/h',a=>nb(med(d,'vent',a)))
+    rang('Temp. max','°C',a=>nb(med(d,'max',a)))+rang('Temp. min','°C',a=>nb(med(d,'min',a)))+rang('Chute de neige','cm',a=>nb(med(d,'neige',a)))+rang('Neige au sol','cm',a=>nb(M.sol?.[d]?.[a]))+rang('Pluie','mm',a=>nb(med(d,'pluie',a)))+rang('Vent','km/h',a=>nb(med(d,'vent',a)))+rang('Rafales','km/h',a=>a?'–':nb(med(d,'raf')))
   }<tr class="mots"><th scope="row">Visibilité</th>${[0,1,2].map(a=>{const v=voit(d,a);return`<td class="${v?.[1]===2?'mal':''}">${v?v[0]:'–'}</td>`}).join('')}</tr></tbody>`;
-  $('plusM').innerHTML=med(d,'zb')==null?'':`Zéro degré entre ${nb(cent(med(d,'zb')))} et ${nb(cent(med(d,'zh')))} m. Rafales en vallée : ${nb(med(d,'raf'))} km/h.${desaccord(L)}`;
   document.querySelectorAll('.alt').forEach(e=>e.innerHTML=['Vallée','500 m','800 m'].map((t,a)=>`<button data-a="${a}" aria-pressed="${a===A}">${t}</button>`).join(''));
   $('courbe').innerHTML=courbe(L);
   $('sources').innerHTML=`<thead><tr><th scope="col">Source</th><th scope="col">Temp.<i>°C</i></th><th scope="col">Neige<i>cm</i></th><th scope="col">Pluie<i>mm</i></th><th scope="col">Vent<i>km/h</i></th></tr></thead><tbody>${MODELES.map((m,i)=>{const x=L[i]?.a[A]||{};return`<tr><th scope="row">${m[1]}</th><td>${x.min==null?'–':nb(x.min)+' / '+nb(x.max)}</td><td>${nb(x.neige)}</td><td>${nb(x.pluie)}</td><td>${nb(x.vent)}</td></tr>`}).join('')}</tbody>`;
-  $('majM').textContent=etat||(M.t?`Prévisions lues ${quand(M.t)}.`:'');
+  $('majM').textContent=etat;
 }
 $('joursM').addEventListener('click',e=>{const b=e.target.closest('button');if(b){actif=+b.dataset.i;dessiner();$('joursM').children[actif].focus({preventScroll:true})}});
-$('bulletin').addEventListener('click',e=>{const k=e.target.dataset?.b;if(k==='lu')lu=!lu;else if(k==='vo'){vo=!vo;lu=true}else return;dessiner();document.querySelector(`[data-b=${k}]`)?.focus({preventScroll:true})});
+$('bulletin').addEventListener('click',e=>{const k=e.target.dataset?.b;if(k==='lu')lu=!lu;else return;dessiner();document.querySelector(`[data-b=${k}]`)?.focus({preventScroll:true})});
 document.querySelectorAll('.alt').forEach(z=>z.addEventListener('click',e=>{const b=e.target.closest('button');if(b){A=+b.dataset.a;dessiner();z.children[A].focus({preventScroll:true})}}));
 $('rafraichir').onclick=()=>charger(true);
 addEventListener('jour',e=>{actif=e.detail;dessiner()});
