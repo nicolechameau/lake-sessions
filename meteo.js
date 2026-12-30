@@ -151,10 +151,48 @@ window.METEO={JOURS,mini(d){
 const MES={'Temperature':'Température','Max wind speed':'Vent max','Avg wind speed':'Vent moyen','Wind chill':'Ressenti','Wind direction':'Direction'};
 const CAP=t=>t.replace(/W/g,'O');
 const mesure=(k,v)=>{const n=parseFloat(v);return/mph/.test(v)?`${nb(n*1.609344)} km/h`:/°C/.test(v)?`${nb(n,1)} °C`:k==='Wind direction'?CAP(v):esc(v)};
+const jourB=(d,o={weekday:'long',day:'numeric',month:'long'})=>{const[a,m,j]=d.split('-');return new Date(+a,m-1,+j).toLocaleDateString('fr-FR',o)};
+/* Ligne visible quand la section est repliée. */
+function resumeB(){
+  if(!B)return etatB?'Bulletin injoignable':'';
+  const m=B.mesures||{},t=[m.Temperature&&mesure('Temperature',m.Temperature),m['Max wind speed']&&'vent '+mesure('Max wind speed',m['Max wind speed'])].filter(Boolean).join(', ');
+  return`Helvellyn, ${jourB(B.date,{weekday:'long',day:'numeric'})}${t?' : '+t:''}`;
+}
+/* Photo chargée depuis le site du parc, seulement quand la section est ouverte. */
+let vuePhoto='';
+function photo(){
+  const p=B?.photo,f=$('photo');
+  if(!p||!/^https:\/\/lakedistrict\.gov\.uk\//.test(p.url)){f.hidden=true;return}
+  if(!$('etat').open||vuePhoto===p.url)return;
+  vuePhoto=p.url;f.hidden=false;
+  f.innerHTML=`<img src="${esc(p.url)}" alt="${esc(p.fr||p.en)}" referrerpolicy="no-referrer"><figcaption>${esc(p.fr||p.en)}${p.date?`. ${jourB(p.date).replace(/^./,c=>c.toUpperCase())}${p.heure?' à '+esc(p.heure).replace(':','h'):''}`:''}. Photo Fell Top Assessors.</figcaption>`;
+  f.querySelector('img').onerror=()=>{f.hidden=true;vuePhoto=''};
+}
+/* Webcams : une seule ouverte à la fois, et rien ne se charge avant le toucher. */
+const CAMS=[
+  ['Old Dungeon Ghyll','Great Langdale','https://vps-a1aa2b8b.vps.ovh.net/camera/?controls=false&autoplay=true&muted=true&playsinline=true','https://www.odg.co.uk/webcam'],
+  ['Honister','Fleetwith Pike','','https://honister.com/webcam'],
+  ['Wasdale','Great Gable et Kirk Fell, une image toutes les 15 min','https://lvc.wasdale.com/index.php','https://wasdale.com/webcam-weather/',640],
+  ['Coppermines','Au-dessus de Coniston','https://g0.ipcamlive.com/player/player.php?alias=6ac394c358395&autoplay=1','https://www.coppermines.co.uk/coppermines-mountain-cottages-webcam/'],
+  ['Ullswater','The Quiet Site','https://g0.ipcamlive.com/player/player.php?alias=61b1f0e99c7ed&autoplay=1','https://thequietsite.co.uk/webcam/']];
+$('cams').innerHTML=CAMS.map(([n,l,v,s],i)=>v?`<button data-cam="${i}" aria-expanded="false"><span>${n}<small>${l}</small></span><em>Voir</em></button>`:`<a class="cam" href="${s}" target="_blank" rel="noopener"><span>${n}<small>${l}</small></span><em>Ouvrir le site</em></a>`).join('');
+function fermerCam(){
+  document.querySelector('.ecran')?.remove();
+  const b=document.querySelector('#cams [aria-expanded=true]');if(b){b.setAttribute('aria-expanded',false);b.querySelector('em').textContent='Voir'}
+}
+$('cams').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const ouverte=b.getAttribute('aria-expanded')==='true';fermerCam();if(ouverte)return;
+  const c=CAMS[b.dataset.cam];b.setAttribute('aria-expanded',true);b.querySelector('em').textContent='Fermer';
+  b.insertAdjacentHTML('afterend',`<div class="ecran"><div class="cadre"><iframe src="${esc(c[2])}" title="Webcam ${c[0]}" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="origin"></iframe></div><a class="lien" href="${c[3]}" target="_blank" rel="noopener">Rien ne s’affiche ? Ouvrir le site</a></div>`);
+  if(c[4]){const f=document.querySelector('.cadre iframe');f.style.cssText=`width:${c[4]}px;height:${c[4]*9/16}px;transform:scale(${f.parentNode.clientWidth/c[4]})`} // lecteur de taille fixe : réduit à la largeur du téléphone
+});
+$('etat').addEventListener('toggle',()=>{if($('etat').open)photo();else fermerCam()});
+addEventListener('hashchange',()=>{if(location.hash!=='#meteo')fermerCam()});
 function dessinerBulletin(){
   if(!B)return`<p>${etatB?'Le bulletin ne répond pas pour le moment.':'Je cherche le dernier bulletin…'}</p><a class="lien" href="${WEATHERLINE}" target="_blank" rel="noopener">Lire Weatherline (en anglais)</a>`;
-  const[a,m,j]=B.date.split('-'),vieux=(Date.now()-new Date(B.date))/864e5>2;
-  const date=new Date(+a,m-1,+j).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  const vieux=(Date.now()-new Date(B.date))/864e5>2;
+  const date=jourB(B.date);
   return`<p class="note">Sommet du Helvellyn, ${date} à ${esc(B.heure).replace(':','h')}${vieux?'. <i>Pas de relevé plus récent.</i>':''}</p>
   <dl class="mes">${Object.entries(MES).filter(([k])=>B.mesures[k]).map(([k,l])=>`<div><dt>${l}</dt><dd>${mesure(k,B.mesures[k])}</dd></div>`).join('')}</dl>
   ${B.conditions_fr?.length?`<p><i>${esc(B.conditions_fr.map((c,i)=>i?c[0].toLowerCase()+c.slice(1):c).join(', '))}</i></p>`:''}
@@ -186,7 +224,7 @@ function courbe(L){
 }
 let lu=false,vo=false;
 function dessiner(){
-  $('bulletin').innerHTML=dessinerBulletin();
+  $('bulletin').innerHTML=dessinerBulletin();$('resume').textContent=resumeB();photo();
   const j=JOURS[actif],d=j[0],z=alts(d),L=M.j[d]||[],c=ciel(d);
   $('joursM').innerHTML=JOURS.map((x,i)=>`<button data-i="${i}" aria-pressed="${i===actif}"><i>${x[1]}</i>${x[0]}${icone(ciel(x[0]))}<small>${M.j[x[0]]?deg(x[0],0).replaceAll(' ','')+'°':''}</small></button>`).join('');
   const cent=x=>x==null?null:Math.round(x/50)*50,tete=`<th scope="col">Vallée</th><th scope="col">500 m</th><th scope="col">800 m</th>`;

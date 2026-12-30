@@ -64,12 +64,27 @@ def extraire(page):
             "conditions": [texte(x) for x in re.findall(r'conditions__label">(.*?)</div>', s, re.S)],
             "en": texte(corps.group(1)) if corps else "", "mesures": mesures}
 
+def photo(page):
+    """Photo la plus récente du carnet « Weather history », ou None."""
+    vues = []
+    for bloc in page.split('f-weather-history__item">')[1:]:
+        u = re.search(r'href="(https://lakedistrict\.gov\.uk/[^"]+\.(?:jpe?g|png|webp))"', bloc, re.I)
+        d = re.search(r"icon-calendar.*?<span>(\d\d)-(\d\d)-(\d{4})</span>", bloc, re.S)
+        if not u or not d:
+            continue
+        h = re.search(r"icon-clock.*?<span>(\d\d:\d\d)</span>", bloc, re.S)
+        c = re.search(r'item-caption">(.*?)</p>', bloc, re.S)
+        vues.append({"url": html.unescape(u.group(1)), "date": "-".join(d.groups()[::-1]),
+                     "heure": h.group(1) if h else "", "en": texte(c.group(1)) if c else ""})
+    return max(vues, key=lambda v: (v["date"], v["heure"])) if vues else None
+
 def main(sortie):
     try:
         ancien = json.load(open(sortie, encoding="utf-8"))
     except (OSError, ValueError):
         ancien = {}
-    b = extraire(lire(PAGE))
+    page = lire(PAGE)
+    b = extraire(page)
     if not b["en"] and not b["mesures"]:
         sys.exit("Bulletin vide : la page Weatherline a peut-être changé.")
     b["source"] = PAGE
@@ -79,6 +94,15 @@ def main(sortie):
             b["fr"] = traduire(b["en"])
         except Exception as e:  # l'app affiche l'anglais en attendant le prochain passage
             print("Traduction indisponible :", e)
+    try:  # la photo est un plus : son absence ne bloque pas le bulletin
+        p, avant = photo(page), ancien.get("photo") or {}
+        if p:
+            p["fr"] = avant.get("fr") if avant.get("en") == p["en"] else None
+            b["photo"] = p
+            if not p["fr"] and p["en"]:
+                p["fr"] = traduire(p["en"])
+    except Exception as e:
+        print("Photo :", e)
     b["conditions_fr"] = []
     for c in b["conditions"]:
         try:

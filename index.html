@@ -13,8 +13,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lake">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="fonts.css?v=7">
-<link rel="stylesheet" href="leaflet.css?v=7">
+<link rel="stylesheet" href="fonts.css?v=8">
+<link rel="stylesheet" href="leaflet.css?v=8">
 <style>
 :root{--ardoise:#14181A;--ardoise2:#1E2427;--trait:#2A3236;--brume:#A9B0AE;--toison:#DAD8D0;--fougere:#A84F27;--lampe:#E0A24A}
 :root{--haut:env(safe-area-inset-top,0px)}
@@ -160,6 +160,31 @@ input[type=password]{font:inherit;font-size:22px;width:100%;min-height:52px;back
 /* météo */
 .bloc{background:var(--ardoise2);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .bloc h2{font-size:27px;line-height:1.1}
+/* état du jour, replié */
+#etat{display:block;border:0;padding:0 14px}
+#etat summary{min-height:64px;padding:8px 0;line-height:1.15}
+#etat summary b{display:block;font-weight:400;font-size:27px}
+#etat summary small{display:block;color:var(--brume);font-size:17px}
+#etat h3{font-size:23px;margin-top:6px}
+.dedans{display:flex;flex-direction:column;gap:10px}
+#etat>.dedans{padding-bottom:14px}
+#photo{margin:6px 0 0}
+#photo img{display:block;width:100%;height:auto;border-radius:12px;background:var(--trait)}
+#photo figcaption{color:var(--brume);font-size:17px;padding-top:6px}
+#cams{display:flex;flex-direction:column;gap:8px}
+#cams button,#cams a.cam{width:100%;min-height:56px;padding:6px 14px;border-radius:12px;background:var(--trait);color:var(--toison);text-decoration:none;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;font-size:20px;line-height:1.15}
+#cams small{display:block;color:var(--brume);font-size:16px}
+#cams em{color:var(--brume);font-size:17px;flex:none}
+#cams [aria-expanded=true]{background:var(--fougere)}
+#cams [aria-expanded=true] :is(small,em){color:var(--toison)}
+.ecran{padding-bottom:6px}
+.cadre{aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--trait)}
+.ecran iframe{display:block;width:100%;height:100%;border:0;transform-origin:0 0}
+.ecran a{font-size:17px}
+
+/* barre des jours : reste accrochée en haut */
+#joursM{position:sticky;z-index:3;top:var(--haut);margin:0 -16px -8px;padding:8px 16px;background:var(--ardoise)}
+#meteo::before{content:"";position:fixed;z-index:3;top:0;left:0;right:0;height:var(--haut);background:var(--ardoise)}
 .mes{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px}
 .mes dt{color:var(--brume);font-size:16px}.mes dd{margin:0;font-size:22px;line-height:1.15}
 .court{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
@@ -188,6 +213,7 @@ input[type=password]{font:inherit;font-size:22px;width:100%;min-height:52px;back
 .legende{display:flex;gap:18px;color:var(--brume);font-size:17px;padding-top:6px}
 .legende i{display:inline-block;width:16px;height:10px;border-radius:3px;margin-right:7px}
 .alt{display:flex;gap:6px}
+.alt~h2{margin-top:8px}
 .alt button{flex:1;min-height:44px;font-size:18px;padding:0 6px}
 .alt [aria-pressed=true]{background:var(--fougere)}
 #joursM svg{width:28px;height:22px}
@@ -259,14 +285,19 @@ dialog button{width:100%;margin-top:14px}
 
 <main id="meteo" class="onglet" hidden>
   <h1><canvas id="titreM" role="img" aria-label="Météo"></canvas></h1>
-  <section class="bloc" aria-labelledby="titreB"><h2 id="titreB">Bulletin Weatherline</h2><div id="bulletin" style="display:contents"></div></section>
+  <details class="bloc" id="etat"><summary><span><b>État du jour</b><small id="resume"></small></span></summary>
+    <div class="dedans">
+      <h3>Bulletin Weatherline</h3><div id="bulletin" class="dedans"></div>
+      <figure id="photo" hidden></figure>
+      <h3>Webcams</h3><div id="cams"></div>
+    </div></details>
   <nav class="jours" id="joursM" aria-label="Jour de prévision"></nav>
   <p class="de" id="lieuM"></p>
   <div id="ciel"></div>
   <section class="bloc" aria-label="Prévision par altitude"><table id="synthese"></table><p class="note" id="plusM"></p></section>
-  <section class="bloc"><h2>Pluie et neige</h2><div class="alt" aria-label="Altitude"></div><div id="courbe"></div></section>
-  <section class="bloc"><h2>Source par source</h2><div class="alt" aria-label="Altitude"></div><table id="sources"></table>
-    <p class="note">Pluie et neige tombée sur 24 h, le reste entre 8h et 18h. La neige est comptée quand il fait 1 °C ou moins à cette altitude. Courbe : rythme moyen des sources. Neige au sol : estimée à midi d’après la neige tombée et la fonte depuis la mi-décembre (ECMWF), sans le vent qui la déplace. Un tiret : la source ne va pas encore jusqu’à ce jour.</p></section>
+  <section class="bloc" aria-label="Détail par altitude"><div class="alt" role="group" aria-label="Altitude"></div>
+    <h2>Pluie et neige</h2><div id="courbe"></div>
+    <h2>Source par source</h2><table id="sources"></table></section>
   <section class="bloc"><h2>Autres bulletins</h2>
     <a class="lien" href="https://weather.metoffice.gov.uk/specialist-forecasts/mountain/lake-district" target="_blank" rel="noopener">Met Office, montagne (en anglais)</a>
     <a class="lien" href="https://www.mwis.org.uk/forecasts/english-and-welsh/lake-district" target="_blank" rel="noopener">MWIS, Lake District (en anglais)</a></section>
@@ -579,9 +610,9 @@ document.fonts.load("100px 'Seize Pas'").then(pret,pret);
 if(!window.claude&&'serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
-<script src="leaflet.js?v=7"></script>
-<script src="direct.js?v=7"></script>
-<script src="meteo.js?v=7"></script>
-<script src="programme.js?v=7"></script>
+<script src="leaflet.js?v=8"></script>
+<script src="direct.js?v=8"></script>
+<script src="meteo.js?v=8"></script>
+<script src="programme.js?v=8"></script>
 </body>
 </html>
