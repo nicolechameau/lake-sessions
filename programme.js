@@ -95,7 +95,10 @@ $('fermerCarte').onclick=()=>$('plein').close();
 const ligne=(h,html,cl='')=>`<li class="${cl}"><time>${h}</time><div>${html}</div></li>`;
 const lien=([t,u])=>`<a class="lien" href="${u}" target="_blank" rel="noopener">${t}</a>`;
 const simple=([h,t,n,l])=>ligne(h,`<h3>${t}</h3>${n?`<p class="note">${n}</p>`:''}${l?lien(l):''}`);
-const trajet=x=>`<li class="tr"><time>${x.a[0]}</time><div><h3>${x.t} <span class="no">${x.no}</span></h3><p>${x.a[1]}</p><p class="dir">Direction ${x.dir}</p><p class="note">${x.par}.${x.note?' '+x.note:''}</p></div><time class="arr">${x.b[0]}</time><div class="arr"><p>${x.b[1]}</p>${(x.notes||[]).map(n=>`<p class="note">${n}</p>`).join('')}</div></li>`;
+// Suivi des vols : Flightradar24 veut le code IATA de la compagnie, pas le code OACI.
+const IATA={AFR:'AF',BAW:'BA',EJU:'EC',EZY:'U2',RYR:'FR'};
+const suivi=x=>x.t==='Vol'?lien(['Suivre le vol','https://www.flightradar24.com/data/flights/'+x.no.replace(/\s/g,'').replace(/^[A-Z]{3}(?=\d)/,c=>IATA[c]||c).toLowerCase()]):'';
+const trajet=x=>`<li class="tr"><time>${x.a[0]}</time><div><h3>${x.t} <span class="no">${x.no}</span></h3><p>${x.a[1]}</p><p class="dir">Direction ${x.dir}</p><p class="note">${x.par}.${x.note?' '+x.note:''}</p>${suivi(x)}</div><time class="arr">${x.b[0]}</time><div class="arr"><p>${x.b[1]}</p>${(x.notes||[]).map(n=>`<p class="note">${n}</p>`).join('')}</div></li>`;
 const nombre=n=>n.toLocaleString('fr-FR');
 const dejeuner=m=>m?`<ol class="tl midi">${ligne('Midi',`<h3>${m.url?`<a href="${m.url}" target="_blank" rel="noopener">${m.nom}</a>`:m.nom}</h3><p class="note">${m.lieu}${m.km?`, km ${nombre(m.km)}`:''}.${m.note?' '+m.note:''}</p>`)}</ol>`:'';
 function bouton(x,k,on){
