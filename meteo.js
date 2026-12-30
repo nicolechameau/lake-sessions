@@ -42,7 +42,8 @@ function resumer(h,m,z){
       const T=v('temperature_2m','temperature',H24),t=T&&JOURNEE.map(i=>T[i]),R=v('relative_humidity_2m','relative_humidity',JOURNEE);
       let neige=null,pluie=null;
       if(T&&P){neige=pluie=0;P.forEach((p,i)=>T[i]<=1?neige+=p*.7:pluie+=p)}
-      return{min:mn(t),max:mx(t),neige,pluie,vent:mx(v('wind_speed_10m','wind_speed',JOURNEE)),sat:R&&R.filter(r=>r>=95).length/R.length};
+      const h1=(f,k)=>T&&P?P.map((p,i)=>(T[i]<=1)===f?+(p*k).toFixed(2):0):null; // heure par heure
+      return{min:mn(t),max:mx(t),neige,pluie,hn:h1(true,.7),hp:h1(false,1),vent:mx(v('wind_speed_10m','wind_speed',JOURNEE)),sat:R&&R.filter(r=>r>=95).length/R.length};
     })};
 }
 const API='https://api.open-meteo.com/v1/forecast?timezone=Europe/London';
@@ -75,7 +76,7 @@ async function auSol(){
   });
   return o;
 }
-let M=lire('lake-meteo-6')||{t:0,j:{},sol:{}},B=lire('lake-bulletin'),etat='',etatB='',actif=0,A=2,enCours=false;
+let M=lire('lake-meteo-7')||{t:0,j:{},sol:{}},B=lire('lake-bulletin'),etat='',etatB='',actif=0,A=2,enCours=false;
 const prevenir=()=>dispatchEvent(new Event('meteo'));
 async function charger(force){
   if(enCours||(!force&&Date.now()-M.t<36e5&&Object.keys(M.j).length===7&&B))return;
@@ -85,7 +86,7 @@ async function charger(force){
   };
   await Promise.all([bulletin().then(dessiner),suite(),suite()]);
   try{M.sol=await auSol()}catch{}
-  if(ok===7){M.t=Date.now();ecrire('lake-meteo-6',M)}
+  if(ok===7){M.t=Date.now();ecrire('lake-meteo-7',M)}
   etat=ok===7?'':'Prévisions injoignables pour le moment.';enCours=false;
   dessiner();prevenir();
 }
@@ -108,7 +109,7 @@ const CIELS={
   brume:['Brouillard',N(6,6,26,GRIS)+N(14,14,30,GRIS)+N(4,22,32,GRIS)+N(12,30,26,GRIS)],
   pluie:['Pluie',NUAGE(0)+[[11,20],[23,20],[35,20],[17,29],[29,29]].map(p=>N(p[0],p[1],3,BLEU,7)).join('')],
   neige:['Neige',NUAGE(0)+[[10,21],[22,21],[34,21],[16,29],[28,29]].map(p=>N(p[0],p[1],6,BLANC)).join('')],
-  mixte:['Pluie en bas, neige en haut',NUAGE(0)+[[10,21],[22,21],[34,21]].map(p=>N(p[0],p[1],6,BLANC)).join('')+[[13,29],[25,29],[35,29]].map(p=>N(p[0],p[1],3,BLEU,7)).join('')]};
+  mixte:['Pluie en vallée, neige en hauteur',NUAGE(0)+[[10,21],[22,21],[34,21]].map(p=>N(p[0],p[1],6,BLANC)).join('')+[[13,29],[25,29],[35,29]].map(p=>N(p[0],p[1],3,BLEU,7)).join('')]};
 function ciel(d){
   const p=med(d,'pj'),c=med(d,'nuages'),v=med(d,'vis');
   if(p==null||c==null)return null;
@@ -119,23 +120,23 @@ function ciel(d){
 const icone=k=>k?`<svg viewBox="0 0 48 37" role="img" aria-label="${CIELS[k][0]}">${CIELS[k][1]}</svg>`:'';
 /* Visibilité : en vallée, la distance ; plus haut, le temps passé dans le nuage (humidité de 95 % ou plus). */
 function voit(d,a){
-  if(!a){const v=med(d,'vis');return v==null?null:v<1000?['Brouillard',2]:v<5000?['Moyenne',1]:['Ça va',0]}
-  const s=med(d,'sat',a);return s==null?null:s>=.6?['Dans le nuage',2]:s>=.25?['Par moments',1]:['Ça va',0];
+  if(!a){const v=med(d,'vis');return v==null?null:v<1000?['Faible',2]:v<5000?['Moyenne',1]:['Bonne',0]}
+  const s=med(d,'sat',a);return s==null?null:s>=.6?['Faible',2]:s>=.25?['Moyenne',1]:['Bonne',0];
 }
 function phraseVue(d){
   const v=[0,1,2].map(a=>voit(d,a)?.[1]);
   if(v.some(x=>x==null))return'';
-  if(!Math.max(...v))return'La visibilité devrait aller partout.';
-  if(v[0]===2)return'Très couvert, brouillard dès la vallée.';
-  if(v[1]===2)return'Très couvert, dans le nuage dès 500 m.';
-  if(v[2]===2)return'Sommets dans le nuage, ça va plus bas.';
-  return'Des nuages accrochent les reliefs par moments.';
+  if(!Math.max(...v))return'Visibilité bonne à toutes les altitudes.';
+  if(v[0]===2)return'Visibilité faible dès la vallée.';
+  if(v[1]===2)return'Visibilité faible à partir de 500 m.';
+  if(v[2]===2)return'Visibilité faible à 800 m, correcte en dessous.';
+  return v[0]?'Visibilité moyenne dès la vallée.':v[1]?'Visibilité moyenne à partir de 500 m.':'Visibilité moyenne à 800 m, bonne en dessous.';
 }
 /* Les sources se contredisent : le dire, la médiane le cacherait. */
 function desaccord(L){
   const e=(k,u,s)=>{const v=L.map(x=>x.a[2][k]).filter(x=>x!=null);return v.length>1&&Math.max(...v)-Math.min(...v)>=s?`de ${nb(Math.min(...v))} à ${nb(Math.max(...v))} ${u}`:''};
-  const v=e('vent','km/h',25),n=e('neige','cm',8),t=[v&&'vent '+v,n&&'neige '+n].filter(Boolean).join(', ');
-  return t?` <b>Les sources ne sont pas d’accord à 800 m : ${t}.</b>`:'';
+  const v=e('vent','km/h',25),n=e('neige','cm',8),p=e('pluie','mm',8),t=[v&&'vent '+v,n&&'neige '+n,p&&'pluie '+p].filter(Boolean).join(', ');
+  return t?` <b>Écart entre sources à 800 m : ${t}.</b>`:'';
 }
 const deg=(d,a)=>`${nb(med(d,'min',a))} / ${nb(med(d,'max',a))}`;
 
@@ -162,6 +163,27 @@ function dessinerBulletin(){
   <div class="row"><button data-b="lu">${lu?'Réduire':'Lire tout'}</button>${B.fr?`<button data-b="vo">${vo?'En français':'En anglais'}</button>`:''}</div>
   <p class="note">Relevé des Fell Top Assessors, traduit automatiquement. <a href="${WEATHERLINE}" target="_blank" rel="noopener">Source : Weatherline</a>${etatB?'. Dernière version gardée sur ce téléphone.':''}</p>`;
 }
+/* Pluie et neige heure par heure, à l'altitude choisie : rythme moyen des sources, totaux du tableau. */
+function courbe(L){
+  const S=L.map(x=>x.a[A]).filter(a=>a.hp);
+  if(!S.length)return`<p class="note">${etat||'Prévision à venir.'}</p>`;
+  const m=(k,q)=>{const v=H24.map(i=>S.reduce((t,a)=>t+a[k][i],0)),s=v.reduce((a,b)=>a+b,0),t=mediane(S.map(a=>a[q]));return v.map(x=>s?x/s*t:0)},p=m('hp','pluie'),n=m('hn','neige'),hi=Math.max(...p,...n);
+  if(hi<.05)return'<p class="note">Aucune précipitation prévue.</p>';
+  const W=680,H=250,G=54,X=W-12,haut=16,bas=H-38,pas=[.2,.5,1,2,5,10].find(q=>hi/q<=3)||20,y1=Math.ceil(hi/pas-1e-9)*pas;
+  const x=i=>+(G+(X-G)*(i+.5)/24).toFixed(1),xh=h=>G+(X-G)*h/24,y=v=>+(bas-(bas-haut)*v/y1).toFixed(1);
+  let g='';
+  for(let v=0;v<=y1+1e-9;v+=pas)g+=`<path class="gr" d="M${G} ${y(v)}H${X}"/><text x="${G-12}" y="${y(v)+8}" text-anchor="end">${nb(v,pas<1?1:0)}</text>`;
+  for(const h of[0,6,12,18,24])g+=`<text x="${xh(h)}" y="${H-6}" text-anchor="${h?h===24?'end':'middle':'start'}">${h}h</text>`;
+  const trait=(v,c)=>{
+    if(Math.max(...v)<.03)return'';
+    let d=`${G} ${y(v[0])}L${x(0)} ${y(v[0])}`;
+    for(let i=1;i<24;i++){const a=x(i-1),b=x(i),c=(a+b)/2;d+=`C${c} ${y(v[i-1])} ${c} ${y(v[i])} ${b} ${y(v[i])}`}
+    d+=`L${X} ${y(v[23])}`;
+    return`<path d="M${d}L${X} ${bas}L${G} ${bas}Z" fill="${c}" opacity=".25"/><path d="M${d}" fill="none" stroke="${c}" stroke-width="4.5" stroke-linejoin="round"/>`;
+  };
+  const tot=v=>v.reduce((a,b)=>a+b,0),pl=nb(tot(p),tot(p)<1?1:0),ne=nb(tot(n),tot(n)<1?1:0);
+  return`<div class="profil"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sur la journée : ${pl} mm de pluie et ${ne} cm de neige">${g}${trait(p,BLEU)}${trait(n,BLANC)}</svg></div><p class="legende"><span><i style="background:${BLEU}"></i>Pluie, mm/h</span><span><i style="background:${BLANC}"></i>Neige, cm/h</span></p>`;
+}
 let lu=false,vo=false;
 function dessiner(){
   $('bulletin').innerHTML=dessinerBulletin();
@@ -172,16 +194,17 @@ function dessiner(){
   $('lieuM').textContent=j[2];
   $('ciel').innerHTML=c?`${icone(c)}<div><p>${CIELS[c][0]}</p><p class="note">${phraseVue(d)}</p></div>`:`<p class="note">${etat||'Pas encore prévu.'}</p>`;
   $('synthese').innerHTML=`<thead><tr><th scope="col"></th>${tete}</tr></thead><tbody>${
-    rang('Température','°C',a=>deg(d,a))+rang('Chute de neige','cm',a=>nb(med(d,'neige',a)))+rang('Neige au sol','cm',a=>nb(M.sol?.[d]?.[a]))+rang('Pluie','mm',a=>nb(med(d,'pluie',a)))+rang('Vent','km/h',a=>nb(med(d,'vent',a)))
+    rang('Temp. max','°C',a=>nb(med(d,'max',a)))+rang('Temp. min','°C',a=>nb(med(d,'min',a)))+rang('Chute de neige','cm',a=>nb(med(d,'neige',a)))+rang('Neige au sol','cm',a=>nb(M.sol?.[d]?.[a]))+rang('Pluie','mm',a=>nb(med(d,'pluie',a)))+rang('Vent','km/h',a=>nb(med(d,'vent',a)))
   }<tr class="mots"><th scope="row">Visibilité</th>${[0,1,2].map(a=>{const v=voit(d,a);return`<td class="${v?.[1]===2?'mal':''}">${v?v[0]:'–'}</td>`}).join('')}</tr></tbody>`;
   $('plusM').innerHTML=med(d,'zb')==null?'':`Zéro degré entre ${nb(cent(med(d,'zb')))} et ${nb(cent(med(d,'zh')))} m. Rafales en vallée : ${nb(med(d,'raf'))} km/h.${desaccord(L)}`;
-  $('altM').innerHTML=['Vallée','500 m','800 m'].map((t,a)=>`<button data-a="${a}" aria-pressed="${a===A}">${t}</button>`).join('');
+  document.querySelectorAll('.alt').forEach(e=>e.innerHTML=['Vallée','500 m','800 m'].map((t,a)=>`<button data-a="${a}" aria-pressed="${a===A}">${t}</button>`).join(''));
+  $('courbe').innerHTML=courbe(L);
   $('sources').innerHTML=`<thead><tr><th scope="col">Source</th><th scope="col">Temp.<i>°C</i></th><th scope="col">Neige<i>cm</i></th><th scope="col">Pluie<i>mm</i></th><th scope="col">Vent<i>km/h</i></th></tr></thead><tbody>${MODELES.map((m,i)=>{const x=L[i]?.a[A]||{};return`<tr><th scope="row">${m[1]}</th><td>${x.min==null?'–':nb(x.min)+' / '+nb(x.max)}</td><td>${nb(x.neige)}</td><td>${nb(x.pluie)}</td><td>${nb(x.vent)}</td></tr>`}).join('')}</tbody>`;
   $('majM').textContent=etat||(M.t?`Prévisions lues ${quand(M.t)}.`:'');
 }
 $('joursM').addEventListener('click',e=>{const b=e.target.closest('button');if(b){actif=+b.dataset.i;dessiner();$('joursM').children[actif].focus({preventScroll:true})}});
 $('bulletin').addEventListener('click',e=>{const k=e.target.dataset?.b;if(k==='lu')lu=!lu;else if(k==='vo'){vo=!vo;lu=true}else return;dessiner();document.querySelector(`[data-b=${k}]`)?.focus({preventScroll:true})});
-$('altM').addEventListener('click',e=>{const b=e.target.closest('button');if(b){A=+b.dataset.a;dessiner();$('altM').children[A].focus({preventScroll:true})}});
+document.querySelectorAll('.alt').forEach(z=>z.addEventListener('click',e=>{const b=e.target.closest('button');if(b){A=+b.dataset.a;dessiner();z.children[A].focus({preventScroll:true})}}));
 $('rafraichir').onclick=()=>charger(true);
 addEventListener('jour',e=>{actif=e.detail;dessiner()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)charger()});

@@ -33,10 +33,11 @@ function profil(k,coul,midi,W=680,H=242){
 }
 const TUILES=['https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenStreetMap, SRTM, OpenTopoMap (CC-BY-SA)'}];
 const FIN=L.divIcon({className:'pin nuit',iconSize:[22,16]}),DEBUT=L.divIcon({className:'pin',iconSize:[22,16]});
-function tracer(map,k,actif){
+const carre=c=>L.divIcon({className:'pin carre '+c,iconSize:[14,14]}); // grande carte : repères discrets
+function tracer(map,k,actif,grand){
   const p=points(k);
   map.gr?.remove();
-  map.gr=L.layerGroup([L.polyline(p,{color:actif?'#DAD8D0':'#14181A',weight:8,interactive:false}),L.polyline(p,{color:actif?'#A84F27':'#A9B0AE',weight:4.5,interactive:false}),L.marker(p[0],{icon:DEBUT,interactive:false,keyboard:false}),L.marker(p[p.length-1],{icon:FIN,interactive:false,keyboard:false})]).addTo(map);
+  map.gr=L.layerGroup([L.polyline(p,{color:actif?'#DAD8D0':'#14181A',weight:8,interactive:false}),L.polyline(p,{color:actif?'#A84F27':'#A9B0AE',weight:4.5,interactive:false}),L.marker(p[0],{icon:grand?carre(''):DEBUT,interactive:false,keyboard:false}),L.marker(p[p.length-1],{icon:grand?carre('nuit'):FIN,interactive:false,keyboard:false})]).addTo(map);
   map.fitBounds(L.latLngBounds(p),{paddingTopLeft:[22,22],paddingBottomRight:[22,58],animate:false});
 }
 const cartes={};
@@ -55,7 +56,7 @@ function agrandir(x){
   const k=vu[x.d],t=x.i+k,{p,km}=TRACES[t],plan=x.plans[k];
   $('plein').showModal();$('pleinT').textContent=`${x.long[0].toUpperCase()+x.long.slice(1)}, plan ${k}`;
   if(!grande){grande=L.map('grande',{zoomControl:false});grande.attributionControl.setPrefix('');L.tileLayer(...TUILES).addTo(grande)}
-  grande.invalidateSize();tracer(grande,t,true);
+  grande.invalidateSize();tracer(grande,t,true,true);
   const z=$('zoneProfil'),R=2,o=profil(t,'#C8643A',plan.midi,z.clientWidth*R,z.clientHeight*R);
   z.innerHTML=o.svg;
   /* dénivelés cumulés, calés sur le D+ annoncé du plan */
@@ -72,7 +73,7 @@ function agrandir(x){
   function poser(f){
     ici=Math.max(0,Math.min(1,f));
     const v=ici*n,i=Math.min(n-1,Math.floor(v)),r=v-i,en=A=>A[i]+(A[i+1]-A[i])*r,alt=en(p),X=o.x(ici),Y=o.y(alt);
-    cur.innerHTML=`<path d="M${X} ${Y}V${o.bas}"/><rect x="${X-17}" y="${Y-13}" width="34" height="26" rx="8"/>`;
+    cur.innerHTML=`<path d="M${X} ${Y}V${o.bas}"/><rect x="${X-13}" y="${Y-13}" width="26" height="26" rx="6"/>`;
     repere.setLatLng(lieu(ici));
     const val=[['km',(ici*km).toFixed(1).replace('.',',')],['altitude',Math.round(alt)+' m'],['D+',nombre(Math.round(en(U)*su))+' m'],['D−',nombre(Math.round(en(V)*sv))+' m']];
     $('valeurs').innerHTML=val.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
@@ -123,26 +124,30 @@ function page(x){
 TRAILS.forEach((x,i)=>x.i=String(i+1));
 const defil=$('defil'),barre=$('jours');
 defil.innerHTML=J.map(page).join('');
-barre.innerHTML=J.map((x,i)=>`<button data-i="${i}" aria-label="${x.long}"><i>${x.j}</i>${x.d}</button>`).join('');
+barre.innerHTML='<span class="glisse" aria-hidden="true"></span>'+J.map((x,i)=>`<button data-i="${i}" aria-label="${x.long}"><i>${x.j}</i>${x.d}</button>`).join('');
 const majPlan=x=>{document.querySelector(`#j${x.d} .choix`).innerHTML=vuePlan(x);cartes[x.d]?.remove();delete cartes[x.d];if(J[actif]===x)carte(x)};
+const animer=(x,cl,sens)=>{const p=document.querySelector(`#j${x.d} .plan`);if(sens)p.style.setProperty('--sens',sens);p.classList.add(cl);p.parentNode.querySelector('[aria-selected=true]').classList.add('fondu')};
 const majMini=()=>J.forEach(x=>document.querySelector(`#j${x.d} .mini`).innerHTML=METEO.mini(x.d));
 let actif=0;
 function marquer(i){
   const a=J[actif];actif=i;
   if(a!==J[i]&&a.plans&&choix[a.d]&&vu[a.d]!==choix[a.d]){vu[a.d]=choix[a.d];majPlan(a)} // on quitte ce jour : son plan choisi revient devant
-  [...barre.children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+  barre.querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
   [...defil.children].forEach((s,k)=>s.inert=k!==i);
   if(J[i].plans)carte(J[i]);
   dispatchEvent(new CustomEvent('jour',{detail:i}));
 }
-const aller=(i,doux)=>{defil.scrollTo({left:i*defil.clientWidth,behavior:doux&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'instant'});marquer(i)};
+/* La pastille des jours suit le doigt : même position que le défilement des pages. */
+const suivre=()=>{if(defil.clientWidth)barre.style.setProperty('--pos',defil.scrollLeft/defil.clientWidth)};
+let saut=0;
+const aller=(i,doux)=>{if(!doux&&i!==actif){barre.classList.add('saut');clearTimeout(saut);saut=setTimeout(()=>barre.classList.remove('saut'),320)}defil.scrollTo({left:i*defil.clientWidth,behavior:doux&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'instant'});suivre();marquer(i)};
 let minut=0;
-defil.addEventListener('scroll',()=>{clearTimeout(minut);minut=setTimeout(()=>{if(!defil.clientWidth)return;const i=Math.round(defil.scrollLeft/defil.clientWidth);if(i!==actif)marquer(i)},90)},{passive:true});
+defil.addEventListener('scroll',()=>{suivre();clearTimeout(minut);minut=setTimeout(()=>{if(!defil.clientWidth)return;const i=Math.round(defil.scrollLeft/defil.clientWidth);if(i!==actif)marquer(i)},90)},{passive:true});
 barre.addEventListener('click',e=>{const b=e.target.closest('button');if(b)aller(+b.dataset.i,Math.abs(b.dataset.i-actif)===1)});
 defil.addEventListener('click',e=>{
   const x=J[actif],b=e.target.closest('button');if(!b)return;
-  if(b.dataset.plan){vu[x.d]=b.dataset.plan;majPlan(x);document.querySelector(`#j${x.d} [data-plan="${vu[x.d]}"]`).focus({preventScroll:true})}
-  else if('choisir'in b.dataset){if(b.dataset.choisir)choix[x.d]=b.dataset.choisir;else delete choix[x.d];majPlan(x);document.querySelector(`#j${x.d} [data-choisir]`).focus({preventScroll:true});D.publier(encoder())}
+  if(b.dataset.plan){if(b.dataset.plan===vu[x.d])return;const o=[...Object.keys(x.plans),'T'],sens=o.indexOf(b.dataset.plan)>o.indexOf(vu[x.d])?1:-1;vu[x.d]=b.dataset.plan;majPlan(x);animer(x,'entre',sens);document.querySelector(`#j${x.d} [data-plan="${vu[x.d]}"]`).focus({preventScroll:true})}
+  else if('choisir'in b.dataset){if(b.dataset.choisir)choix[x.d]=b.dataset.choisir;else delete choix[x.d];majPlan(x);animer(x,'change');document.querySelector(`#j${x.d} [data-choisir]`).focus({preventScroll:true});D.publier(encoder())}
   else if(b.classList.contains('voir'))agrandir(x);
 });
 const majDirect=()=>{const m=D.message;document.querySelectorAll('.direct').forEach(p=>p.textContent=m)};

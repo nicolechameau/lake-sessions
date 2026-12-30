@@ -13,13 +13,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lake">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="fonts.css?v=6">
-<link rel="stylesheet" href="leaflet.css?v=6">
+<link rel="stylesheet" href="fonts.css?v=7">
+<link rel="stylesheet" href="leaflet.css?v=7">
 <style>
 :root{--ardoise:#14181A;--ardoise2:#1E2427;--trait:#2A3236;--brume:#A9B0AE;--toison:#DAD8D0;--fougere:#A84F27;--lampe:#E0A24A}
 :root{--haut:env(safe-area-inset-top,0px)}
 /* iPhone, app installée : la barre d'état peut recouvrir le haut sans que l'inset soit annoncé */
-@supports(-webkit-touch-callout:none){@media(display-mode:standalone) and (orientation:portrait){:root{--haut:max(calc(env(safe-area-inset-top,0px) - 20px),34px)}}}
+@supports(-webkit-touch-callout:none){@media(display-mode:standalone) and (orientation:portrait){:root{--haut:max(calc(env(safe-area-inset-top,0px) - 26px),28px)}}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--ardoise);color:var(--toison);color-scheme:dark;font:19px/1.35 'IM Fell English',Georgia,serif;-webkit-tap-highlight-color:transparent}
@@ -49,6 +49,23 @@ a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 .jours i{font-size:16px;color:var(--brume)}
 .jours [aria-pressed=true]{background:var(--fougere)}
 .jours [aria-pressed=true] i{color:var(--toison)}
+
+/* pastille du jour : glisse avec les pages */
+#jours{position:relative;isolation:isolate}
+#jours button{position:relative;background:none}
+#jours button::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:12px;background:var(--ardoise2)}
+.glisse{position:absolute;z-index:-1;top:0;left:16px;width:calc((100% - 62px)/7);height:56px;border-radius:12px;background:var(--fougere);transform:translateX(calc(var(--pos,0)*(100% + 5px)));will-change:transform}
+.saut .glisse{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+#jours i{transition:color .2s}
+
+/* plans */
+@keyframes entre{from{opacity:0;transform:translateX(calc(var(--sens,1)*22px))}}
+@keyframes change{from{background:var(--ardoise2)}}
+@keyframes fondu{from{opacity:.35}}
+.entre>*{animation:entre .28s cubic-bezier(.2,.8,.2,1)}
+.change .chiffres{animation:change .35s ease-out}
+.fondu{animation:fondu .25s ease-out}
+@media(prefers-reduced-motion:reduce){.entre>*,.change .chiffres,.fondu{animation:none}.saut .glisse{transition:none}}
 
 /* programme */
 #programme{height:100vh;height:100dvh;min-height:0;padding:calc(12px + var(--haut)) 0 var(--bas);gap:0}
@@ -129,10 +146,11 @@ summary::after{content:"+";margin-left:auto;color:var(--brume)}
 #valeurs dd{margin:0;font-size:22px;line-height:1.15;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
 #zoneProfil{flex:1;min-height:0;margin:0;touch-action:none;cursor:ew-resize;-webkit-user-select:none;user-select:none}
 #zoneProfil svg{height:100%}
-.curseur path{stroke:var(--toison);stroke-width:3}
-.curseur rect{fill:var(--toison);stroke:var(--ardoise);stroke-width:4}
+.curseur path{stroke:#6FC3E8;stroke-width:3}
+.curseur rect{fill:#6FC3E8;stroke:var(--ardoise);stroke-width:4}
 .pin.ici{background:none;border:0;display:grid;place-items:center}
-.pin.ici i{width:28px;height:21px;border-radius:7px;background:var(--toison);border:3px solid var(--ardoise);box-shadow:0 0 0 3px var(--toison)}
+.pin.ici i{width:18px;height:18px;border-radius:4px;background:#6FC3E8;border:2px solid var(--ardoise)}
+.pin.carre{border-radius:3px}
 .leaflet-container{font:15px 'IM Fell English',Georgia,serif}
 
 #verrou h1,#moi h1{font-size:42px;line-height:1.05}
@@ -149,15 +167,26 @@ input[type=password]{font:inherit;font-size:22px;width:100%;min-height:52px;back
 #ciel svg{width:76px;height:60px;flex:none}
 #ciel p{font-size:25px;line-height:1.15}
 #ciel .note{font-size:17px}
-#synthese{width:100%;border-collapse:collapse;font-variant-numeric:lining-nums}
-#synthese th,#synthese td{font-weight:400;padding:10px 0 10px 6px;border-top:1px solid var(--trait);text-align:right;vertical-align:baseline}
-#synthese th:first-child{text-align:left;padding-left:0;font-size:18px;line-height:1.1}
-#synthese th i{font-size:15px;color:var(--brume)}
-#synthese thead th{border:0;color:var(--brume);font-size:17px;padding-top:0}
-#synthese td{font-size:22px;line-height:1.1;white-space:nowrap}
-#synthese .mots td{font-size:17px;white-space:normal}
+/* tableaux : trois colonnes de même largeur, lignes de même hauteur, chiffres alignés à droite */
+#synthese,#sources{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:lining-nums tabular-nums}
+#synthese th,#synthese td,#sources th,#sources td{box-sizing:border-box;height:46px;padding:0;font-weight:400;line-height:1;text-align:right;vertical-align:middle;border-top:1px solid var(--trait);white-space:nowrap}
+#synthese th:first-child,#sources th:first-child{text-align:left}
+#synthese th:first-child{width:40%}
+#synthese thead th,#sources thead th{border:0;height:34px;color:var(--brume);font-size:17px}
+#synthese tbody th{font-size:17px}
+#synthese th i{font-size:14px;color:var(--brume)}
+#synthese td{font-size:21px}
+#synthese .mots td{font-size:15px}
 #plusM b{font-weight:400;color:var(--lampe)}
 #synthese .mal{color:var(--lampe)}
+#sources{font-size:18px}
+#sources th:first-child{width:26%}
+#sources th:nth-child(2){width:20%}
+#sources thead th{height:44px;line-height:1.1;font-size:16px}
+#sources thead i{display:block;font-size:15px}
+#courbe .profil{margin:0}
+.legende{display:flex;gap:18px;color:var(--brume);font-size:17px;padding-top:6px}
+.legende i{display:inline-block;width:16px;height:10px;border-radius:3px;margin-right:7px}
 .alt{display:flex;gap:6px}
 .alt button{flex:1;min-height:44px;font-size:18px;padding:0 6px}
 .alt [aria-pressed=true]{background:var(--fougere)}
@@ -165,12 +194,6 @@ input[type=password]{font:inherit;font-size:22px;width:100%;min-height:52px;back
 #joursM button{min-height:104px;gap:5px;padding:6px 0}
 #joursM small{font-size:15px;color:var(--brume);font-variant-numeric:lining-nums;letter-spacing:-.02em;white-space:nowrap}
 #joursM [aria-pressed=true] small{color:var(--toison)}
-#sources{width:100%;border-collapse:collapse;font-size:18px;font-variant-numeric:lining-nums}
-#sources th,#sources td{font-weight:400;text-align:right;padding:9px 0 9px 6px;border-top:1px solid var(--trait)}
-#sources thead th{border:0;color:var(--brume);font-size:16px;line-height:1.1;vertical-align:bottom}
-#sources thead i{display:block;font-size:15px}
-#sources th:first-child{text-align:left;padding-left:0;line-height:1.1}
-@media(max-width:359px){#sources{font-size:16px}#sources th,#sources td{padding-left:3px}#sources thead th{font-size:14px}}
 
 /* stories */
 #stories h1{font-size:42px;line-height:1.05;padding-top:8px}
@@ -241,8 +264,9 @@ dialog button{width:100%;margin-top:14px}
   <p class="de" id="lieuM"></p>
   <div id="ciel"></div>
   <section class="bloc" aria-label="Prévision par altitude"><table id="synthese"></table><p class="note" id="plusM"></p></section>
-  <section class="bloc"><h2>Source par source</h2><div class="alt" id="altM"></div><table id="sources"></table>
-    <p class="note">Pluie et neige tombée sur 24 h, le reste entre 8h et 18h. La neige est comptée quand il fait 1 °C ou moins à cette altitude. Neige au sol : estimée à midi d’après la neige tombée et la fonte depuis la mi-décembre (ECMWF), sans le vent qui la déplace. Un tiret : la source ne va pas encore jusqu’à ce jour.</p></section>
+  <section class="bloc"><h2>Pluie et neige</h2><div class="alt" aria-label="Altitude"></div><div id="courbe"></div></section>
+  <section class="bloc"><h2>Source par source</h2><div class="alt" aria-label="Altitude"></div><table id="sources"></table>
+    <p class="note">Pluie et neige tombée sur 24 h, le reste entre 8h et 18h. La neige est comptée quand il fait 1 °C ou moins à cette altitude. Courbe : rythme moyen des sources. Neige au sol : estimée à midi d’après la neige tombée et la fonte depuis la mi-décembre (ECMWF), sans le vent qui la déplace. Un tiret : la source ne va pas encore jusqu’à ce jour.</p></section>
   <section class="bloc"><h2>Autres bulletins</h2>
     <a class="lien" href="https://weather.metoffice.gov.uk/specialist-forecasts/mountain/lake-district" target="_blank" rel="noopener">Met Office, montagne (en anglais)</a>
     <a class="lien" href="https://www.mwis.org.uk/forecasts/english-and-welsh/lake-district" target="_blank" rel="noopener">MWIS, Lake District (en anglais)</a></section>
@@ -555,9 +579,9 @@ document.fonts.load("100px 'Seize Pas'").then(pret,pret);
 if(!window.claude&&'serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
-<script src="leaflet.js?v=6"></script>
-<script src="direct.js?v=6"></script>
-<script src="meteo.js?v=6"></script>
-<script src="programme.js?v=6"></script>
+<script src="leaflet.js?v=7"></script>
+<script src="direct.js?v=7"></script>
+<script src="meteo.js?v=7"></script>
+<script src="programme.js?v=7"></script>
 </body>
 </html>
