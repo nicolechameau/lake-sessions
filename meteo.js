@@ -123,6 +123,13 @@ function phraseVue(d){
   if(v[2]===2)return'Visibilité faible à 800 m, correcte en dessous.';
   return v[0]?'Visibilité moyenne dès la vallée.':v[1]?'Visibilité moyenne à partir de 500 m.':'Visibilité moyenne à 800 m, bonne en dessous.';
 }
+/* Couleurs, d'après la valeur affichée. Vent soutenu ou rafales : 40 km/h, on est gêné ; 65 km/h (40 mph), marcher devient difficile et une arête dangereuse. */
+const teinte=(x,c,t=nb(x))=>x==null||!c?t:`<span class="${c}">${t}</span>`;
+const cT=x=>teinte(x,Math.round(x)<0&&'gel');
+const cP=x=>teinte(x,Math.round(x)>0&&'eau');
+const niveau=x=>x>=64.5?'v3':x>=39.5?'v2':'v1';
+const cV=x=>teinte(x,niveau(x));
+const degC=(d,a)=>`${cT(med(d,'min',a))} / ${cT(med(d,'max',a))}`;
 const deg=(d,a)=>`${nb(med(d,'min',a))} / ${nb(med(d,'max',a))}`;
 
 /* Petit composant du Programme */
@@ -130,12 +137,13 @@ window.METEO={JOURS,mini(d){
   const j=JOURS.find(x=>x[0]===d),a=trail(j)?2:0;
   if(!M.j[d])return`<p class="note">${etat||'Prévision à venir.'}</p>`;
   const n=med(d,'neige',a);
-  return`${icone(ciel(d))}<span><b>${deg(d,a)} °C</b>${a?'à 800 m':'à '+esc(j[2])}</span><span>${n>=.5&&med(d,'pluie',a)<.5?`<b>${nb(n)} cm</b>de neige`:`<b>${nb(med(d,'pluie',a))} mm</b>${n>=.5?`et ${nb(n)} cm de neige`:'de pluie'}`}</span><span><b>${nb(med(d,'vent',a))} km/h</b>de vent</span>`;
+  return`${icone(ciel(d))}<span><b>${degC(d,a)} °C</b>${a?'à 800 m':'à '+esc(j[2])}</span><span>${n>=.5&&med(d,'pluie',a)<.5?`<b class="eau">${nb(n)} cm</b>de neige`:`<b class="${Math.round(med(d,'pluie',a))>0?'eau':''}">${nb(med(d,'pluie',a))} mm</b>${n>=.5?`et ${nb(n)} cm de neige`:'de pluie'}`}</span><span><b class="${niveau(med(d,'vent',a))}">${nb(med(d,'vent',a))} km/h</b>de vent</span>`;
 }};
 
 const MES={'Temperature':'Température','Max wind speed':'Vent max','Avg wind speed':'Vent moyen','Wind chill':'Ressenti','Wind direction':'Direction'};
 const CAP=t=>t.replace(/W/g,'O');
 const mesure=(k,v)=>{const n=parseFloat(v);return/mph/.test(v)?`${nb(n*1.609344)} km/h`:/°C/.test(v)?`${nb(n,1)} °C`:k==='Wind direction'?CAP(v):esc(v)};
+const teinteB=v=>{const n=parseFloat(v);return/mph/.test(v)?niveau(n*1.609344):/°C/.test(v)&&n<0?'gel':''};
 const jourB=(d,o={weekday:'long',day:'numeric',month:'long'})=>{const[a,m,j]=d.split('-');return new Date(+a,m-1,+j).toLocaleDateString('fr-FR',o)};
 /* Ligne visible quand la section est repliée. */
 function resumeB(){
@@ -179,7 +187,7 @@ function dessinerBulletin(){
   const vieux=(Date.now()-new Date(B.date))/864e5>2;
   const date=jourB(B.date);
   return`<p class="note">Sommet du Helvellyn, ${date} à ${esc(B.heure).replace(':','h')}${vieux?'. <i>Pas de relevé plus récent.</i>':''}</p>
-  <dl class="mes">${Object.entries(MES).filter(([k])=>B.mesures[k]).map(([k,l])=>`<div><dt>${l}</dt><dd>${mesure(k,B.mesures[k])}</dd></div>`).join('')}</dl>
+  <dl class="mes">${Object.entries(MES).filter(([k])=>B.mesures[k]).map(([k,l])=>`<div><dt>${l}</dt><dd class="${teinteB(B.mesures[k])}">${mesure(k,B.mesures[k])}</dd></div>`).join('')}</dl>
   ${B.conditions_fr?.length?`<p><i>${esc(B.conditions_fr.map((c,i)=>i?c[0].toLowerCase()+c.slice(1):c).join(', '))}</i></p>`:''}
   <p id="btxt" class="${lu?'':'court'}" lang="${B.fr?'fr':'en'}">${esc(B.fr||B.en)}</p>
   ${B.fr?'':'<p class="note">Traduction pas encore prête, voici le texte anglais.</p>'}
@@ -217,11 +225,11 @@ function dessiner(){
   $('lieuM').textContent=j[2];
   $('ciel').innerHTML=c?`${icone(c)}<div><p>${CIELS[c][0]}</p><p class="note">${phraseVue(d)}</p></div>`:`<p class="note">${etat||'Pas encore prévu.'}</p>`;
   $('synthese').innerHTML=`<thead><tr><th scope="col"></th>${tete}</tr></thead><tbody>${
-    rang('Temp. max','°C',a=>nb(med(d,'max',a)))+rang('Temp. min','°C',a=>nb(med(d,'min',a)))+rang('Chute de neige','cm',a=>nb(med(d,'neige',a)))+rang('Neige au sol','cm',a=>nb(M.sol?.[d]?.[a]))+rang('Pluie','mm',a=>nb(med(d,'pluie',a)))+rang('Vent','km/h',a=>nb(med(d,'vent',a)))+rang('Rafales','km/h',a=>a?'–':nb(med(d,'raf')))
+    rang('Temp. max','°C',a=>cT(med(d,'max',a)))+rang('Temp. min','°C',a=>cT(med(d,'min',a)))+rang('Chute de neige','cm',a=>cP(med(d,'neige',a)))+rang('Neige au sol','cm',a=>cP(M.sol?.[d]?.[a]))+rang('Pluie','mm',a=>cP(med(d,'pluie',a)))+rang('Vent','km/h',a=>cV(med(d,'vent',a)))+rang('Rafales','km/h',a=>a?'–':cV(med(d,'raf')))
   }<tr class="mots"><th scope="row">Visibilité</th>${[0,1,2].map(a=>{const v=voit(d,a);return`<td class="${v?.[1]===2?'mal':''}">${v?v[0]:'–'}</td>`}).join('')}</tr></tbody>`;
   document.querySelectorAll('.alt').forEach(e=>e.innerHTML=['Vallée','500 m','800 m'].map((t,a)=>`<button data-a="${a}" aria-pressed="${a===A}">${t}</button>`).join(''));
   $('courbe').innerHTML=courbe(L);
-  $('sources').innerHTML=`<thead><tr><th scope="col">Source</th><th scope="col">Temp.<i>°C</i></th><th scope="col">Neige<i>cm</i></th><th scope="col">Pluie<i>mm</i></th><th scope="col">Vent<i>km/h</i></th></tr></thead><tbody>${MODELES.map((m,i)=>{const x=L[i]?.a[A]||{};return`<tr><th scope="row">${m[1]}</th><td>${x.min==null?'–':nb(x.min)+' / '+nb(x.max)}</td><td>${nb(x.neige)}</td><td>${nb(x.pluie)}</td><td>${nb(x.vent)}</td></tr>`}).join('')}</tbody>`;
+  $('sources').innerHTML=`<thead><tr><th scope="col">Source</th><th scope="col">Temp.<i>°C</i></th><th scope="col">Neige<i>cm</i></th><th scope="col">Pluie<i>mm</i></th><th scope="col">Vent<i>km/h</i></th></tr></thead><tbody>${MODELES.map((m,i)=>{const x=L[i]?.a[A]||{};return`<tr><th scope="row">${m[1]}</th><td>${x.min==null?'–':cT(x.min)+' / '+cT(x.max)}</td><td>${cP(x.neige)}</td><td>${cP(x.pluie)}</td><td>${cV(x.vent)}</td></tr>`}).join('')}</tbody>`;
   $('majM').textContent=etat;
 }
 $('joursM').addEventListener('click',e=>{const b=e.target.closest('button');if(b){actif=+b.dataset.i;dessiner();$('joursM').children[actif].focus({preventScroll:true})}});

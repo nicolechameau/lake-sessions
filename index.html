@@ -13,8 +13,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lake">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="fonts.css?v=9">
-<link rel="stylesheet" href="leaflet.css?v=9">
+<link rel="stylesheet" href="fonts.css?v=10">
+<link rel="stylesheet" href="leaflet.css?v=10">
 <style>
 :root{--ardoise:#14181A;--ardoise2:#1E2427;--trait:#2A3236;--brume:#A9B0AE;--toison:#DAD8D0;--fougere:#A84F27;--lampe:#E0A24A}
 :root{--haut:env(safe-area-inset-top,0px)}
@@ -265,6 +265,8 @@ textarea:focus{outline:0;border-color:var(--brume)}
 .fini #dessin{touch-action:auto;cursor:default}
 #aide{position:absolute;left:12px;right:12px;bottom:14px;text-align:center;pointer-events:none}
 #aide span{background:var(--ardoise);border-radius:9px;padding:6px 12px;display:inline-block}
+/* couleurs des mesures */
+.v1.v1{color:#93BE7C}.v2.v2{color:var(--lampe)}.v3.v3{color:#FF7A59}.gel.gel{color:#9FE0F0}.eau.eau{color:#8FB0FF}
 .bouton{display:flex;align-items:center;justify-content:center;min-height:50px;padding:0 16px;border-radius:12px;background:var(--trait);color:var(--toison);text-decoration:none;line-height:1.1}
 #majM:empty{display:none}
 .row{display:flex;gap:8px}.row>*{flex:1}
@@ -612,9 +614,9 @@ document.fonts.load("100px 'Seize Pas'").then(pret,pret);
 if(!window.claude&&'serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
-<script src="leaflet.js?v=9"></script>
-<script src="direct.js?v=9"></script>
-<script src="meteo.js?v=9"></script>
-<script src="programme.js?v=9"></script>
+<script src="leaflet.js?v=10"></script>
+<script src="direct.js?v=10"></script>
+<script src="meteo.js?v=10"></script>
+<script src="programme.js?v=10"></script>
 </body>
 </html>
