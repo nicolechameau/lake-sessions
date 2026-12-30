@@ -1,0 +1,32 @@
+# Lit le relevé Weatherline, le traduit et le range dans la branche « bulletin », que l'app consulte.
+name: Bulletin Weatherline
+on:
+  schedule:
+    - cron: '17 6-21 * 1,12 *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [bulletin.py, .github/workflows/bulletin.yml]
+permissions:
+  contents: write
+concurrency: bulletin
+jobs:
+  bulletin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lire et traduire
+        run: |
+          mkdir sortie
+          curl -sf "https://raw.githubusercontent.com/${{ github.repository }}/bulletin/bulletin.json" -o sortie/bulletin.json || rm -f sortie/bulletin.json
+          python3 bulletin.py sortie/bulletin.json
+      - name: Publier
+        run: |
+          cd sortie
+          git init -q -b bulletin
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bulletin.json
+          git commit -qm "Bulletin du jour"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" bulletin
