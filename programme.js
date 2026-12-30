@@ -1,6 +1,6 @@
 /* Programme : une page par jour, plans au choix, cartes. Les données arrivent déchiffrées de direct.js. Horaires de bus : livret Stagecoach Lakes, hiver 2026-2027. */
 LAKE.ouvert.then(({J,TRACES,mois})=>{
-const $=id=>document.getElementById(id),{dessinerTitre,svgNotes}=window.LAKE;
+const $=id=>document.getElementById(id),{dessinerTitre}=window.LAKE;
 const gmaps=q=>`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 const LIVRET='https://tiscon-maps-stagecoachbus.s3.amazonaws.com/Timetables/Cumbria/Lakes%20Connection/Winter26/Lakes_by_Bus_Winter26_WEB.pdf';
 const PLUS={crete:'Crêtes',vent:'Exposé au vent',tres:'Très exposé',humide:'Humide'};
@@ -16,10 +16,20 @@ const vu={};TRAILS.forEach(x=>vu[x.d]=choix[x.d]||'A');
 
 /* ---------- traces ---------- */
 const points=k=>{let a=0,b=0;const t=TRACES[k]?.t||[],o=[];for(let i=0;i<t.length;i+=2){a+=t[i];b+=t[i+1];o.push([a/1e5,b/1e5])}return o};
-const RANGS=20,HAUT=960; // même échelle pour tous les plans : on compare d'un coup d'œil
-function profil(k,coul){
-  const p=TRACES[k].p,r=p.map(a=>Math.max(0,RANGS-1-Math.floor(a/HAUT*RANGS))),m=Math.min(...r),dy=1080/32*22/33.75;
-  return`<svg class="profil" viewBox="0 0 1080 ${(RANGS-m)*dy}" role="img" aria-label="Profil d’altitude de la trace">${svgNotes(r.map(v=>v-m),1080,0,coul)}</svg>`;
+/* Profil : 320 altitudes à distance égale, du premier au dernier point du GPX. */
+function profil(k,coul,midi){
+  const p=TRACES[k].p,km=TRACES[k].km,W=680,H=250,G=66,X=W-14,haut=30,bas=H-34;
+  const lo=Math.min(...p),hi=Math.max(...p),pas=[25,50,100,200,250].find(q=>(hi-lo)/q<=4)||250;
+  const y0=Math.floor(lo/pas)*pas,y1=Math.max(Math.ceil(hi/pas)*pas,y0+pas*2);
+  const x=v=>+(G+(X-G)*v).toFixed(1),y=a=>+(bas-(bas-haut)*(a-y0)/(y1-y0)).toFixed(1);
+  const pts=p.map((a,i)=>x(i/(p.length-1))+' '+y(a)).join('L');
+  let g='';
+  for(let a=y0;a<=y1;a+=pas)g+=`<path class="gr" d="M${G} ${y(a)}H${X}"/><text x="${G-10}" y="${y(a)+8}" text-anchor="end">${a}</text>`;
+  const pk=[1,2,5,10].find(q=>km/q<=5);
+  for(let d=0;d<=km;d+=pk)g+=`<text x="${x(d/km)}" y="${H-4}" text-anchor="middle">${d}</text>`;
+  const note=(v,c)=>{const a=p[Math.round(v*(p.length-1))];return`<rect x="${x(v)-11}" y="${y(a)-8}" width="22" height="16" rx="5" fill="${c}" stroke="#1E2427" stroke-width="3"/>`};
+  const m=p.indexOf(hi)/(p.length-1);
+  return`<figure class="profil"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Profil d’altitude : de ${lo} à ${hi} mètres sur ${nombre(km)} kilomètres">${g}<path d="M${pts}L${X} ${bas}L${G} ${bas}Z" fill="${coul}" opacity=".28"/><path d="M${pts}" fill="none" stroke="${coul}" stroke-width="4" stroke-linejoin="round"/>${midi?.km?note(midi.km/km,'#E0A24A'):''}${note(m,'#DAD8D0')}</svg><figcaption><span>Altitude en m, distance en km</span><span><i></i>${hi} m</span>${midi?.km?'<span><i class="m"></i>Déjeuner</span>':''}</figcaption></figure>`;
 }
 const TUILES=['https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenStreetMap, SRTM, OpenTopoMap (CC-BY-SA)'}];
 const FIN=L.divIcon({className:'pin nuit',iconSize:[22,16]}),DEBUT=L.divIcon({className:'pin',iconSize:[22,16]});
@@ -49,27 +59,28 @@ $('fermerCarte').onclick=()=>$('plein').close();
 
 /* ---------- écrans ---------- */
 const ligne=(h,html,cl='')=>`<li class="${cl}"><time>${h}</time><div>${html}</div></li>`;
-const simple=([h,t,n])=>ligne(h,`<h3>${t}</h3>${n?`<p class="note">${n}</p>`:''}`);
-const trajet=x=>`<li class="tr"><time>${x.a[0]}</time><div><h3>${x.t} <span class="no">${x.no}</span></h3><p>${x.a[1]}</p></div><time class="arr">${x.b[0]}</time><div class="arr"><p>${x.b[1]}</p><p class="note">${x.par}.${x.note?' '+x.note:''}</p></div></li>`;
+const lien=([t,u])=>`<a class="lien" href="${u}" target="_blank" rel="noopener">${t}</a>`;
+const simple=([h,t,n,l])=>ligne(h,`<h3>${t}</h3>${n?`<p class="note">${n}</p>`:''}${l?lien(l):''}`);
+const trajet=x=>`<li class="tr"><time>${x.a[0]}</time><div><h3>${x.t} <span class="no">${x.no}</span></h3><p>${x.a[1]}</p><p class="dir">Direction ${x.dir}</p><p class="note">${x.par}.${x.note?' '+x.note:''}</p></div><time class="arr">${x.b[0]}</time><div class="arr"><p>${x.b[1]}</p>${(x.notes||[]).map(n=>`<p class="note">${n}</p>`).join('')}</div></li>`;
 const nombre=n=>n.toLocaleString('fr-FR');
-const dejeuner=m=>m?`<p>Déjeuner : <a href="${gmaps(m+', Cumbria')}" target="_blank" rel="noopener">${m}</a></p>`:'';
+const dejeuner=m=>m?`<ol class="tl midi">${ligne('Midi',`<h3>Déjeuner</h3><p>${m.nom}</p><p class="note">${m.lieu}${m.km?`, km ${nombre(m.km)}`:''}.${m.note?' '+m.note:''}</p>${m.url?lien(['Ouvrir dans Google Maps',m.url]):''}`)}</ol>`:'';
 function bouton(x,k,on){
   const nom=k==='T'?'Trajet en bus':`Plan ${k}`;
   if(!D.auteur())return on?`<p class="prevu">${nom} prévu</p>`:'';
-  return`<button class="go" data-choisir="${on?'':k}"${on?' disabled':''}>${on?nom+' choisi':k==='T'?'Je prends le bus':`Je pars sur le plan ${k}`}</button>`;
+  return on?`<p class="prevu">${nom} choisi</p><button class="retirer" data-choisir="">Retirer ce choix</button>`:`<button class="go" data-choisir="${k}">${k==='T'?'Je prends le bus':`Je pars sur le plan ${k}`}</button>`;
 }
 function vuePlan(x){
   const k=vu[x.d],on=choix[x.d]===k,p=x.plans[k];
-  const corps=k==='T'?`<div class="chiffres"><span>En bus</span></div><div class="corps"><p>${x.bus.intro}</p>${x.bus.v.map((v,i)=>`<details${i?'':' open'}><summary>${v[0][2]} <i>→</i> ${v[v.length-1][4]}</summary>${v.map(b=>`<p class="etape"><span class="no">${b[0]}</span><span>${b[2]} ${b[1]}<br>${b[4]} ${b[3]}</span></p>`).join('')}</details>`).join('')}${x.bus.fin?`<p>${x.bus.fin}</p>`:''}<p class="note"><a href="${LIVRET}" target="_blank" rel="noopener">Horaires Stagecoach, hiver 2026-2027</a></p></div>`
-  :`<div class="chiffres"><span>${p.km} km</span><span>D+ ${nombre(p.dp)} m</span><span>max ${p.max} m</span></div>${TRACES[x.i+k]?`<button class="voir" aria-label="Agrandir la carte du plan ${k}"><span class="carte"></span><span class="loupe">Agrandir</span></button>${profil(x.i+k,on?'#A84F27':'#A9B0AE')}`:'<p class="corps note">Trace GPX à venir.</p>'}<div class="corps">${p.risques.length?`<ul class="risques">${p.risques.map(r=>`<li>${PLUS[r]}</li>`).join('')}</ul>`:''}${p.note?`<p><i>${p.note}</i></p>`:''}${TRACES[x.i+k]?.haut?`<p>${TRACES[x.i+k].haut.toLocaleString('fr-FR')} km au-dessus de 600 m</p>`:''}${dejeuner(p.midi)}</div>`;
+  const corps=k==='T'?`<div class="chiffres"><span>En bus</span></div><div class="corps"><p>${x.bus.intro}</p>${x.bus.v.map((v,i)=>`<details${i?'':' open'}><summary>${v[0][2]} <i>→</i> ${v[v.length-1][4]}</summary>${v.map(b=>`<p class="etape"><span class="no">${b[0]}</span><span>${b[2]} ${b[1]}<i class="dir">Direction ${b[5]}</i>${b[4]} ${b[3]}</span></p>`).join('')}</details>`).join('')}${x.bus.fin?`<p>${x.bus.fin}</p>`:''}<p class="note"><a href="${LIVRET}" target="_blank" rel="noopener">Horaires Stagecoach, hiver 2026-2027</a></p></div>`
+  :`<div class="chiffres"><span>${p.km} km</span><span>D+ ${nombre(p.dp)} m</span><span>max ${p.max} m</span></div>${TRACES[x.i+k]?`<button class="voir" aria-label="Agrandir la carte du plan ${k}"><span class="carte"></span><span class="loupe">Agrandir</span></button>${profil(x.i+k,on?'#C8643A':'#A9B0AE',p.midi)}`:'<p class="corps note">Trace GPX à venir.</p>'}<div class="corps">${p.risques.length?`<ul class="risques">${p.risques.map(r=>`<li>${PLUS[r]}</li>`).join('')}</ul>`:''}${p.note?`<p><i>${p.note}</i></p>`:''}${TRACES[x.i+k]?.haut?`<p>${TRACES[x.i+k].haut.toLocaleString('fr-FR')} km au-dessus de 600 m</p>`:''}</div>${dejeuner(p.midi)}`;
   return`<div class="plans" role="tablist" aria-label="Plans du ${x.long}">${[...Object.keys(x.plans),'T'].map(c=>`<button role="tab" data-plan="${c}" aria-selected="${c===k}" class="${choix[x.d]===c?'choisi':''}"><span class="vh">${c==='T'?'':'Plan '}</span>${c==='T'?'Bus':c}</button>`).join('')}</div>
   <div class="plan${on?' actif':''}" role="tabpanel">${corps}${bouton(x,k,on)}${choix[x.d]?'':'<p class="note centre">Rien de choisi pour ce jour.</p>'}</div>`;
 }
 function page(x){
   const l=x.lignes?x.lignes.map(y=>Array.isArray(y)?simple(y):trajet(y)).join('')
-   :ligne('Matin',`<h3>Petit déjeuner à l’hôtel</h3>${x.matin?`<p class="note">${x.matin}</p>`:''}`)+`<li class="etape-trail"><div class="choix"></div></li>`+ligne(x.nuitTombe,'<h3>Coucher du soleil</h3>')+ligne('Soir',`<h3>Dîner ${x.soir?'à Ambleside':'à l’hôtel'}</h3>${x.soir?`<p class="note">${x.soir}</p>`:''}`);
+   :ligne('Matin',`<h3>Petit déjeuner à l’hôtel</h3>${x.matin?`<p class="note">${x.matin}</p>`:''}`)+ligne(x.jourLeve,'<h3>Lever du soleil</h3>')+`<li class="etape-trail"><div class="choix"></div></li>`+ligne(x.nuitTombe,'<h3>Coucher du soleil</h3>')+(x.apres?simple(x.apres):'')+ligne('Soir',`<h3>Dîner ${x.soir?'à Ambleside':'à l’hôtel'}</h3>${x.soir?`<p class="note">${x.soir}</p>`:''}`);
   const n=x.nuit?ligne('Nuit',`<h3>${x.nuit[0]}</h3><p>${x.nuit[1]}</p><a class="lien" href="${gmaps(x.nuit[2])}" target="_blank" rel="noopener">Ouvrir dans Google Maps</a>`,'dodo'):'';
-  return`<section class="jour" id="j${x.d}" aria-label="${x.long}" tabindex="-1"><h2><canvas role="img" aria-label="${x.titre}"></canvas></h2><p class="de">${x.de}</p><a class="mini" href="#meteo" aria-label="Météo du ${x.long}, voir le détail"></a><ol class="tl">${l}${n}</ol><p class="note centre direct"></p><button class="partager">Partager le lien</button><p class="note centre" role="status"></p></section>`;
+  return`<section class="jour" id="j${x.d}" aria-label="${x.long}" tabindex="-1"><h2><canvas role="img" aria-label="${x.titre}"></canvas></h2><p class="de">${x.de}</p><a class="mini" href="#meteo" aria-label="Météo du ${x.long}, voir le détail"></a><ol class="tl">${l}${n}</ol><p class="note centre direct" role="status"></p></section>`;
 }
 TRAILS.forEach((x,i)=>x.i=String(i+1));
 const defil=$('defil'),barre=$('jours');
@@ -79,7 +90,9 @@ const majPlan=x=>{document.querySelector(`#j${x.d} .choix`).innerHTML=vuePlan(x)
 const majMini=()=>J.forEach(x=>document.querySelector(`#j${x.d} .mini`).innerHTML=METEO.mini(x.d));
 let actif=0;
 function marquer(i){
-  actif=i;[...barre.children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+  const a=J[actif];actif=i;
+  if(a!==J[i]&&a.plans&&choix[a.d]&&vu[a.d]!==choix[a.d]){vu[a.d]=choix[a.d];majPlan(a)} // on quitte ce jour : son plan choisi revient devant
+  [...barre.children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
   [...defil.children].forEach((s,k)=>s.inert=k!==i);
   if(J[i].plans)carte(J[i]);
   dispatchEvent(new CustomEvent('jour',{detail:i}));
@@ -88,20 +101,13 @@ const aller=(i,doux)=>{defil.scrollTo({left:i*defil.clientWidth,behavior:doux&&!
 let minut=0;
 defil.addEventListener('scroll',()=>{clearTimeout(minut);minut=setTimeout(()=>{if(!defil.clientWidth)return;const i=Math.round(defil.scrollLeft/defil.clientWidth);if(i!==actif)marquer(i)},90)},{passive:true});
 barre.addEventListener('click',e=>{const b=e.target.closest('button');if(b)aller(+b.dataset.i,Math.abs(b.dataset.i-actif)===1)});
-defil.addEventListener('click',async e=>{
+defil.addEventListener('click',e=>{
   const x=J[actif],b=e.target.closest('button');if(!b)return;
   if(b.dataset.plan){vu[x.d]=b.dataset.plan;majPlan(x);document.querySelector(`#j${x.d} [data-plan="${vu[x.d]}"]`).focus({preventScroll:true})}
-  else if(b.dataset.choisir){choix[x.d]=b.dataset.choisir;majPlan(x);D.publier(encoder())}
+  else if('choisir'in b.dataset){if(b.dataset.choisir)choix[x.d]=b.dataset.choisir;else delete choix[x.d];majPlan(x);document.querySelector(`#j${x.d} [data-choisir]`).focus({preventScroll:true});D.publier(encoder())}
   else if(b.classList.contains('voir'))agrandir(x);
-  else if(b.classList.contains('partager')){
-    const url=location.origin+location.pathname,msg=b.nextElementSibling;
-    try{if(navigator.share&&matchMedia('(pointer:coarse)').matches){await navigator.share({title:'Lake Sessions',url});return}
-      await navigator.clipboard.writeText(url);msg.textContent='Lien copié. Donne aussi le mot de passe à tes proches.'}
-    catch(err){if(err.name!=='AbortError')msg.textContent=url}
-  }
 });
-const quand=t=>new Date(t).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).replace(':','h');
-const majDirect=()=>{const m=D.message||(D.etat.t?`Itinéraires mis à jour ${quand(D.etat.t)}.`:'');document.querySelectorAll('.direct').forEach(p=>p.textContent=m)};
+const majDirect=()=>{const m=D.message;document.querySelectorAll('.direct').forEach(p=>p.textContent=m)};
 addEventListener('direct',e=>{
   if(e.detail==='tout'){const n=decoder(D.etat.plans);TRAILS.forEach(x=>{if(choix[x.d]!==n[x.d]&&n[x.d])vu[x.d]=n[x.d]});choix=n;TRAILS.forEach(majPlan)}
   majDirect();

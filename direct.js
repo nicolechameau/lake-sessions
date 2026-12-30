@@ -60,7 +60,7 @@ async function envoyer(){
   }catch{ok=false}
   envoi=false;
   if(ok)ecrire('lake-attente',null);
-  dire('',ok?'Tes proches voient ce choix.':refus?'GitHub refuse le jeton. Refais-le depuis Stories, « Mes choix en direct ».':'Pas encore envoyé. Je réessaie dès que le réseau revient.');
+  dire('',ok?'C’est à jour chez tes proches.':refus?'GitHub refuse le jeton. Refais-le depuis Stories, « Mes choix en direct ».':'Pas encore envoyé. Je réessaie dès que le réseau revient.');
   return ok;
 }
 const veiller=()=>{if(document.hidden||!cle)return;lire('lake-attente')&&D.auteur()?envoyer():relire()};
@@ -82,7 +82,7 @@ $('entree').addEventListener('submit',async e=>{
   }catch(err){m.textContent=err?.name==='OperationError'?'Ce n’est pas le bon mot de passe.':'Le programme ne se charge pas. Vérifie le réseau.'}
   b.disabled=false;
 });
-const charger=async()=>{const r=await fetch('donnees.chiffre.json');if(!r.ok)throw 0;coffre=await r.json()};
+const charger=async()=>{const r=await fetch('donnees.chiffre.json',{cache:'no-cache'});if(!r.ok)throw 0;coffre=await r.json()};
 (async()=>{
   try{await charger();const k=lire('lake-cle');if(k)await entrer(deB64(k));else verrou(true)}
   catch(e){if(e?.name==='OperationError')ecrire('lake-cle',null);verrou(true)}

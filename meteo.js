@@ -1,7 +1,7 @@
-/* Météo : prévisions Open-Meteo (5 modèles) et relevé Weatherline (préparé par .github/workflows/bulletin.yml). */
+/* Météo : prévisions Open-Meteo (4 modèles) et relevé Weatherline (préparé par .github/workflows/bulletin.yml). */
 LAKE.ouvert.then(({JOURS,mois})=>{
 const $=id=>document.getElementById(id);
-const MODELES=[['ukmo_seamless','Met Office'],['ecmwf_ifs025','ECMWF'],['icon_seamless','ICON'],['meteofrance_seamless','Météo-France'],['gfs_seamless','GFS']];
+const MODELES=[['ukmo_seamless','Met Office'],['ecmwf_ifs025','ECMWF'],['icon_seamless','ICON'],['gfs_seamless','GFS']];
 const NIVEAUX=[1000,925,850,700];
 const BULLETIN='https://raw.githubusercontent.com/nicolechameau/lake-sessions/bulletin/bulletin.json';
 const WEATHERLINE='https://lakedistrict.gov.uk/explore/plan-your-visit/lake-district-weather/weatherline/';
@@ -37,7 +37,7 @@ async function jour(j){
   const{hourly}=await r.json();
   return MODELES.map(m=>resumer(hourly,m[0],alt>500));
 }
-let M=lire('lake-meteo')||{t:0,j:{}},B=lire('lake-bulletin'),etat='',etatB='',actif=0,enCours=false;
+let M=lire('lake-meteo-4')||{t:0,j:{}},B=lire('lake-bulletin'),etat='',etatB='',actif=0,enCours=false;
 const prevenir=()=>dispatchEvent(new Event('meteo'));
 async function charger(force){
   if(enCours||(!force&&Date.now()-M.t<36e5&&Object.keys(M.j).length===7&&B))return;
@@ -46,7 +46,7 @@ async function charger(force){
     for(let j;j=file.shift();)for(let e=0;e<2;e++)try{M.j[j[0]]=await jour(j);ok++;dessiner();prevenir();break}catch{await new Promise(r=>setTimeout(r,1500))}
   };
   await Promise.all([bulletin().then(dessiner),suite(),suite()]);
-  if(ok===7){M.t=Date.now();ecrire('lake-meteo',M)}
+  if(ok===7){M.t=Date.now();ecrire('lake-meteo-4',M)}
   etat=ok===7?'':'Prévisions injoignables pour le moment.';enCours=false;
   dessiner();prevenir();
 }
