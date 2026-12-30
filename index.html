@@ -13,13 +13,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lake">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="fonts.css?v=5">
-<link rel="stylesheet" href="leaflet.css?v=5">
+<link rel="stylesheet" href="fonts.css?v=6">
+<link rel="stylesheet" href="leaflet.css?v=6">
 <style>
 :root{--ardoise:#14181A;--ardoise2:#1E2427;--trait:#2A3236;--brume:#A9B0AE;--toison:#DAD8D0;--fougere:#A84F27;--lampe:#E0A24A}
 :root{--haut:env(safe-area-inset-top,0px)}
 /* iPhone, app installée : la barre d'état peut recouvrir le haut sans que l'inset soit annoncé */
-@supports(-webkit-touch-callout:none){@media(display-mode:standalone) and (orientation:portrait){:root{--haut:max(env(safe-area-inset-top,0px),50px)}}}
+@supports(-webkit-touch-callout:none){@media(display-mode:standalone) and (orientation:portrait){:root{--haut:max(calc(env(safe-area-inset-top,0px) - 20px),34px)}}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--ardoise);color:var(--toison);color-scheme:dark;font:19px/1.35 'IM Fell English',Georgia,serif;-webkit-tap-highlight-color:transparent}
@@ -59,8 +59,9 @@ a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 .jour>*{flex:none}
 .jour h2 canvas,#titreM{display:block;max-width:100%;height:92px;width:auto;margin-left:-4px}
 .de{font-size:25px;line-height:1.15;font-style:italic}
-.mini{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:12px;text-decoration:none;color:var(--brume);font-size:16px;line-height:1.2;background:var(--ardoise2);border-radius:12px;padding:12px 14px}
+.mini{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:10px;align-items:center;text-decoration:none;color:var(--brume);font-size:16px;line-height:1.2;background:var(--ardoise2);border-radius:12px;padding:12px 14px}
 .mini b{display:block;font-weight:400;font-size:21px;color:var(--toison);white-space:nowrap}
+.mini svg{width:42px;height:33px}
 .mini .note{grid-column:1/-1}
 .tl{list-style:none;margin:6px 0 0;padding:0;position:relative}
 .tl::before{content:"";position:absolute;left:65px;top:14px;bottom:100px;width:2px;background:var(--trait)}
@@ -94,24 +95,22 @@ a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 .pin.nuit{background:var(--lampe)}
 .profil{margin:12px 14px 0}
 .profil svg{display:block;width:100%}
-.profil text{fill:var(--brume);font-size:27px;font-variant-numeric:lining-nums}
+.profil text{paint-order:stroke;stroke:var(--ardoise2);stroke-width:5px;fill:var(--brume);font-size:27px;font-variant-numeric:lining-nums}
 .profil .gr{stroke:var(--trait);stroke-width:2}
-.profil figcaption{display:flex;flex-wrap:wrap;gap:2px 14px;padding-top:6px;color:var(--brume);font-size:16px}
-.profil figcaption i{display:inline-block;width:14px;height:10px;border-radius:3px;background:var(--toison);margin-right:6px}
-.profil figcaption .m{background:var(--lampe)}
+.profil .haut{fill:var(--toison)}
 .dir{font-style:italic}
 .etape .dir{display:block;color:var(--brume)}
-.tl.midi{margin:0;padding:16px 14px 0 0}
+.tl.midi{margin:0;padding:12px 14px 0 0}
 .tl.midi::before{display:none}
 .tl.midi li{padding-bottom:0}
 .tl.midi li>time::after{background:var(--lampe)}
 .corps:empty{display:none}
+.plan .go.choisir{width:fit-content;min-height:44px;font-size:19px;margin:14px auto 0;padding:0 22px}
 .plan .retirer{width:calc(100% - 28px);margin:10px 14px 0}
 .corps{padding:12px 14px 0;display:flex;flex-direction:column;gap:8px}
 .plan .go{width:calc(100% - 28px);margin:14px 14px 0}
 .plan>.centre{padding-top:8px}
-.risques{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.risques li{display:block;padding:5px 11px;border-radius:9px;background:var(--trait);font-size:18px}
+.faits{padding:10px 14px 0;font-size:18px;line-height:1.25}
 details{border-top:1px solid var(--trait)}
 summary{min-height:48px;display:flex;align-items:center;gap:8px;font-size:22px;cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
@@ -123,7 +122,17 @@ summary::after{content:"+";margin-left:auto;color:var(--brume)}
 #plein[open]{display:flex;flex-direction:column}
 #plein header{padding:calc(10px + var(--haut)) 16px 10px}
 #plein header button{width:auto;margin:0;font-size:22px;padding:0 20px}
-#grande{flex:1;background:var(--trait)}
+#grande{flex:1;min-height:0;background:var(--trait)}
+#bas{height:33.4%;flex:none;display:flex;flex-direction:column;gap:4px;padding:10px 12px calc(8px + env(safe-area-inset-bottom));background:var(--ardoise2)}
+#valeurs{margin:0;height:43px;flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#valeurs dt{color:var(--brume);font-size:15px;line-height:1.1}
+#valeurs dd{margin:0;font-size:22px;line-height:1.15;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
+#zoneProfil{flex:1;min-height:0;margin:0;touch-action:none;cursor:ew-resize;-webkit-user-select:none;user-select:none}
+#zoneProfil svg{height:100%}
+.curseur path{stroke:var(--toison);stroke-width:3}
+.curseur rect{fill:var(--toison);stroke:var(--ardoise);stroke-width:4}
+.pin.ici{background:none;border:0;display:grid;place-items:center}
+.pin.ici i{width:28px;height:21px;border-radius:7px;background:var(--toison);border:3px solid var(--ardoise);box-shadow:0 0 0 3px var(--toison)}
 .leaflet-container{font:15px 'IM Fell English',Georgia,serif}
 
 #verrou h1,#moi h1{font-size:42px;line-height:1.05}
@@ -136,12 +145,26 @@ input[type=password]{font:inherit;font-size:22px;width:100%;min-height:52px;back
 .mes{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px}
 .mes dt{color:var(--brume);font-size:16px}.mes dd{margin:0;font-size:22px;line-height:1.15}
 .court{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
-#synthese{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#synthese div{background:var(--ardoise2);border-radius:12px;padding:12px 14px}
-#synthese h3{font-size:18px;color:var(--brume)}
-#synthese b{display:block;font-weight:400;font-size:38px;line-height:1.1}
-#synthese small{font-size:20px}
-#synthese span{color:var(--brume);font-size:16px;line-height:1.2;display:block}
+#ciel{display:flex;align-items:center;gap:14px}
+#ciel svg{width:76px;height:60px;flex:none}
+#ciel p{font-size:25px;line-height:1.15}
+#ciel .note{font-size:17px}
+#synthese{width:100%;border-collapse:collapse;font-variant-numeric:lining-nums}
+#synthese th,#synthese td{font-weight:400;padding:10px 0 10px 6px;border-top:1px solid var(--trait);text-align:right;vertical-align:baseline}
+#synthese th:first-child{text-align:left;padding-left:0;font-size:18px;line-height:1.1}
+#synthese th i{font-size:15px;color:var(--brume)}
+#synthese thead th{border:0;color:var(--brume);font-size:17px;padding-top:0}
+#synthese td{font-size:22px;line-height:1.1;white-space:nowrap}
+#synthese .mots td{font-size:17px;white-space:normal}
+#plusM b{font-weight:400;color:var(--lampe)}
+#synthese .mal{color:var(--lampe)}
+.alt{display:flex;gap:6px}
+.alt button{flex:1;min-height:44px;font-size:18px;padding:0 6px}
+.alt [aria-pressed=true]{background:var(--fougere)}
+#joursM svg{width:28px;height:22px}
+#joursM button{min-height:104px;gap:5px;padding:6px 0}
+#joursM small{font-size:15px;color:var(--brume);font-variant-numeric:lining-nums;letter-spacing:-.02em;white-space:nowrap}
+#joursM [aria-pressed=true] small{color:var(--toison)}
 #sources{width:100%;border-collapse:collapse;font-size:18px;font-variant-numeric:lining-nums}
 #sources th,#sources td{font-weight:400;text-align:right;padding:9px 0 9px 6px;border-top:1px solid var(--trait)}
 #sources thead th{border:0;color:var(--brume);font-size:16px;line-height:1.1;vertical-align:bottom}
@@ -163,6 +186,8 @@ input[type=password]{font:inherit;font-size:22px;width:100%;min-height:52px;back
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 header h2{font-size:30px;line-height:1.1}
 header a{background:var(--trait);color:var(--toison);border-radius:12px;min-height:56px;padding:0 20px 0 14px;display:flex;align-items:center;gap:10px;text-decoration:none;font-size:24px;line-height:1}
+header .regl{min-height:44px;width:44px;padding:0;justify-content:center;background:none;color:var(--brume)}
+.regl rect{fill:var(--ardoise)}
 header svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 #apercu{position:sticky;top:calc(8px + var(--haut));z-index:1;height:40vh;height:40dvh;border-radius:12px;background:var(--ardoise2);padding:18px;display:grid;place-items:center}
 #apercu canvas{max-width:calc(100% - 36px);max-height:calc(100% - 36px);position:absolute;inset:18px;margin:auto}
@@ -214,9 +239,10 @@ dialog button{width:100%;margin-top:14px}
   <section class="bloc" aria-labelledby="titreB"><h2 id="titreB">Bulletin Weatherline</h2><div id="bulletin" style="display:contents"></div></section>
   <nav class="jours" id="joursM" aria-label="Jour de prévision"></nav>
   <p class="de" id="lieuM"></p>
-  <div id="synthese"></div>
-  <section class="bloc"><h2>Source par source</h2><table id="sources"></table>
-    <p class="note">Pluie et neige sur 24 h, le reste entre 8h et 18h. La neige est comptée quand il fait 1 °C ou moins. Zéro degré : le point le plus bas de la journée, à 50 m près. Vent en crête : vers 750 m. Rafales : près du sol, donc sous-estimées en montagne. Un tiret : la source ne va pas encore jusqu’à ce jour.</p></section>
+  <div id="ciel"></div>
+  <section class="bloc" aria-label="Prévision par altitude"><table id="synthese"></table><p class="note" id="plusM"></p></section>
+  <section class="bloc"><h2>Source par source</h2><div class="alt" id="altM"></div><table id="sources"></table>
+    <p class="note">Pluie et neige tombée sur 24 h, le reste entre 8h et 18h. La neige est comptée quand il fait 1 °C ou moins à cette altitude. Neige au sol : estimée à midi d’après la neige tombée et la fonte depuis la mi-décembre (ECMWF), sans le vent qui la déplace. Un tiret : la source ne va pas encore jusqu’à ce jour.</p></section>
   <section class="bloc"><h2>Autres bulletins</h2>
     <a class="lien" href="https://weather.metoffice.gov.uk/specialist-forecasts/mountain/lake-district" target="_blank" rel="noopener">Met Office, montagne (en anglais)</a>
     <a class="lien" href="https://www.mwis.org.uk/forecasts/english-and-welsh/lake-district" target="_blank" rel="noopener">MWIS, Lake District (en anglais)</a></section>
@@ -255,10 +281,9 @@ dialog button{width:100%;margin-top:14px}
 </main>
 
 <main id="stories" class="onglet" hidden>
-  <h1>Stories</h1>
+  <header><h1>Stories</h1><a class="regl" href="#moi" aria-label="Paramètres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 17h18"/><rect x="12" y="4" width="7" height="6" rx="2"/><rect x="5" y="14" width="7" height="6" rx="2"/></svg></a></header>
   <a class="card t" href="#texte"><div><canvas id="demo" aria-hidden="true"></canvas></div><p><b>Texte</b>Un titre sur fond transparent, ligne par ligne.</p></a>
   <a class="card" href="#trace"><div><svg id="crete" viewBox="0 0 1080 810" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="tarn.jpg" width="1080" height="810"/></svg></div><p><b>Tracé</b>Dessine une crête au doigt, elle devient des notes.</p></a>
-  <a class="lien" href="#moi">Mes choix en direct</a>
 </main>
 
 <main id="texte" hidden>
@@ -300,7 +325,7 @@ dialog button{width:100%;margin-top:14px}
   <a href="#stories"><svg viewBox="0 0 32 22" aria-hidden="true"><rect x="3" y="0" width="12" height="22" rx="3"/><rect x="18" y="0" width="12" height="22" rx="3"/></svg>Stories</a>
 </div></nav>
 
-<dialog id="plein" aria-labelledby="pleinT"><header><button id="fermerCarte">Fermer</button><p id="pleinT"></p></header><div id="grande"></div></dialog>
+<dialog id="plein" aria-labelledby="pleinT"><header><button id="fermerCarte">Fermer</button><p id="pleinT"></p></header><div id="grande"></div><div id="bas"><dl id="valeurs"></dl><div id="zoneProfil" class="profil" role="slider" tabindex="0" aria-label="Position sur la trace" aria-valuemin="0" aria-valuemax="100"></div></div></dialog>
 <dialog id="feuille"><img id="rendu" alt="Ton image PNG"><p>Appui long sur l'image, puis « Enregistrer dans Photos ».</p><button id="fermer">Fermer</button></dialog>
 
 <script>
@@ -530,9 +555,9 @@ document.fonts.load("100px 'Seize Pas'").then(pret,pret);
 if(!window.claude&&'serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
-<script src="leaflet.js?v=5"></script>
-<script src="direct.js?v=5"></script>
-<script src="meteo.js?v=5"></script>
-<script src="programme.js?v=5"></script>
+<script src="leaflet.js?v=6"></script>
+<script src="direct.js?v=6"></script>
+<script src="meteo.js?v=6"></script>
+<script src="programme.js?v=6"></script>
 </body>
 </html>

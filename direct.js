@@ -42,7 +42,7 @@ async function publier(plans){
 }
 async function envoyer(){
   if(envoi){encore=true;return}
-  envoi=true;dire('','Envoi à tes proches…');let ok=false,refus=false;
+  envoi=true;dire('','');let ok=false,refus=false;
   try{
     do{
       encore=false;const quoi=D.etat;
@@ -60,7 +60,7 @@ async function envoyer(){
   }catch{ok=false}
   envoi=false;
   if(ok)ecrire('lake-attente',null);
-  dire('',ok?'C’est à jour chez tes proches.':refus?'GitHub refuse le jeton. Refais-le depuis Stories, « Mes choix en direct ».':'Pas encore envoyé. Je réessaie dès que le réseau revient.');
+  dire('',ok?'':refus?'GitHub refuse le jeton. Refais-le dans Stories, bouton en haut à droite.':'Pas encore envoyé. Je réessaie dès que le réseau revient.');
   return ok;
 }
 const veiller=()=>{if(document.hidden||!cle)return;lire('lake-attente')&&D.auteur()?envoyer():relire()};
