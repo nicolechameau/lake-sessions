@@ -5,7 +5,8 @@ Mini app pour téléphone : programme de la semaine, météo de montagne, et sto
 Sur iPhone : ouvrir dans Safari, Partager, « Sur l'écran d'accueil ».
 Sur Android : ouvrir dans Chrome, menu, « Installer l'application ».
 
-- `programme.js` : jours, transports, plans. `traces.js` : les traces GPX allégées.
+- `programme.js` : jours, transports, plans. Le contenu est chiffré dans `donnees.chiffre.json`.
+- `direct.js` : mot de passe, et choix de plan publiés dans la branche `choix`.
 - `meteo.js` : prévisions [Open-Meteo](https://open-meteo.com/) (CC-BY 4.0).
 - `bulletin.py` : relevé [Weatherline](https://lakedistrict.gov.uk/explore/plan-your-visit/lake-district-weather/weatherline/), traduit par MyMemory, lancé par GitHub Actions.
 

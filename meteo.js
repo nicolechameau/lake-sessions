@@ -1,9 +1,6 @@
 /* Météo : prévisions Open-Meteo (5 modèles) et relevé Weatherline (préparé par .github/workflows/bulletin.yml). */
-{
+LAKE.ouvert.then(({JOURS,mois})=>{
 const $=id=>document.getElementById(id);
-const JOURS=[ // point le plus haut du plan A ; la vallée pour les jours de transport
-  [3,'dim','Ambleside',54.4306,-2.9624,60],[4,'lun','Ambleside – Langdale',54.40,-3.09,800],[5,'mar','Langdale – Seatoller',54.47,-3.17,800],
-  [6,'mer','Seatoller – Manesty',54.52,-3.24,800],[7,'jeu','Manesty – Glenridding',54.527,-3.016,800],[8,'ven','Glenridding – Ambleside',54.49,-2.97,800],[9,'sam','Ambleside',54.4306,-2.9624,60]];
 const MODELES=[['ukmo_seamless','Met Office'],['ecmwf_ifs025','ECMWF'],['icon_seamless','ICON'],['meteofrance_seamless','Météo-France'],['gfs_seamless','GFS']];
 const NIVEAUX=[1000,925,850,700];
 const BULLETIN='https://raw.githubusercontent.com/nicolechameau/lake-sessions/bulletin/bulletin.json';
@@ -33,7 +30,7 @@ function resumer(h,m,crete){
   return{min:t?Math.min(...t):null,max:max(t),neige,pluie,vent:max(V),raf:max(R),zb:Z.some(z=>z==null)?null:Math.min(...Z),zh:Z.some(z=>z==null)?null:Math.max(...Z)};
 }
 async function jour(j){
-  const[d,,,la,lo,alt]=j,date=`2027-01-${String(d).padStart(2,'0')}`;
+  const[d,,,la,lo,alt]=j,date=`${mois}-${String(d).padStart(2,'0')}`;
   const vars=['temperature_2m','precipitation','wind_speed_10m','wind_gusts_10m','wind_speed_925hPa','freezing_level_height',...NIVEAUX.flatMap(p=>[`temperature_${p}hPa`,`geopotential_height_${p}hPa`])];
   const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&elevation=${alt}&timezone=Europe/London&start_date=${date}&end_date=${date}&models=${MODELES.map(m=>m[0])}&hourly=${vars}`);
   if(!r.ok)throw Error(r.status);
@@ -64,7 +61,7 @@ window.METEO={JOURS,mini(d){
   const j=JOURS.find(x=>x[0]===d);
   if(!M.j[d])return`<p class="note">${etat||'Prévision à venir.'}</p>`;
   const n=med(d,'neige');
-  return`<span><b>${nb(med(d,'min'))} / ${nb(med(d,'max'))} °C</b>${j[5]>500?'à 800 m':'à Ambleside'}</span><span>${n>=.5&&med(d,'pluie')<.5?`<b>${nb(n)} cm</b>de neige`:`<b>${nb(med(d,'pluie'))} mm</b>${n>=.5?`et ${nb(n)} cm de neige`:'de pluie'}`}</span><span><b>${nb(med(d,'vent'))} km/h</b>${j[5]>500?'vent en crête':'de vent'}</span>`;
+  return`<span><b>${nb(med(d,'min'))} / ${nb(med(d,'max'))} °C</b>${j[5]>500?'à 800 m':'à '+esc(j[2])}</span><span>${n>=.5&&med(d,'pluie')<.5?`<b>${nb(n)} cm</b>de neige`:`<b>${nb(med(d,'pluie'))} mm</b>${n>=.5?`et ${nb(n)} cm de neige`:'de pluie'}`}</span><span><b>${nb(med(d,'vent'))} km/h</b>${j[5]>500?'vent en crête':'de vent'}</span>`;
 }};
 
 const MES={'Temperature':'Température','Max wind speed':'Vent max','Avg wind speed':'Vent moyen','Wind chill':'Ressenti','Wind direction':'Direction'};
@@ -102,4 +99,4 @@ addEventListener('jour',e=>{actif=e.detail;dessiner()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)charger()});
 addEventListener('online',()=>charger());
 dessiner();charger();
-}
+});

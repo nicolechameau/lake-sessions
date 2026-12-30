@@ -110,6 +110,10 @@ summary::after{content:"+";margin-left:auto;color:var(--brume)}
 #grande{flex:1;background:var(--trait)}
 .leaflet-container{font:15px 'IM Fell English',Georgia,serif}
 
+#verrou h1,#moi h1{font-size:42px;line-height:1.05}
+input[type=password]{font:inherit;font-size:22px;width:100%;min-height:52px;background:var(--ardoise);color:var(--toison);border:2px solid #566166;border-radius:12px;padding:0 14px}
+.prevu{margin:14px 14px 0;font-size:24px;text-align:center}
+
 /* météo */
 .bloc{background:var(--ardoise2);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .bloc h2{font-size:27px;line-height:1.1}
@@ -204,10 +208,41 @@ dialog button{width:100%;margin-top:14px}
   <p class="note centre" role="status"><span id="majM"></span> Données <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
 </main>
 
+<main id="verrou" class="onglet" hidden>
+  <h1>Lake Sessions</h1>
+  <form id="entree" class="bloc">
+    <label for="mdp">Mot de passe</label>
+    <input id="mdp" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    <button class="go" id="entrer">Entrer</button>
+    <p id="msgV" role="status"></p>
+    <p class="note">Demandé une seule fois sur ce téléphone.</p>
+  </form>
+</main>
+
+<main id="moi" hidden>
+  <header><a href="#stories"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4M11 5l-7 7 7 7"/></svg>Stories</a></header>
+  <h1>Mes choix en direct</h1>
+  <form id="formJeton" class="bloc" hidden>
+    <p>Pour que tes choix partent chez tes proches, ce téléphone a besoin d’un jeton GitHub. À faire une seule fois.</p>
+    <a class="lien" href="https://github.com/settings/personal-access-tokens/new?name=Lake+Sessions&amp;expires_in=30&amp;contents=write" target="_blank" rel="noopener">1. Créer le jeton sur GitHub</a>
+    <p>2. « Only select repositories » : lake-sessions. Dans les permissions, Contents : Read and write.</p>
+    <label for="jeton">3. Colle le jeton ici</label>
+    <input id="jeton" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    <button class="go" id="okJeton">Activer</button>
+    <p id="msgJ" role="status"></p>
+    <p class="note">Il reste sur ce téléphone et ne donne accès qu’à ce dépôt.</p>
+  </form>
+  <div id="dejaMoi" class="bloc" hidden>
+    <p>C’est actif : quand tu choisis un plan dans le Programme, tes proches le voient.</p>
+    <button id="oublier">Retirer le jeton de ce téléphone</button>
+  </div>
+</main>
+
 <main id="stories" class="onglet" hidden>
   <h1>Stories</h1>
   <a class="card t" href="#texte"><div><canvas id="demo" aria-hidden="true"></canvas></div><p><b>Texte</b>Un titre sur fond transparent, ligne par ligne.</p></a>
   <a class="card" href="#trace"><div><svg id="crete" viewBox="0 0 1080 810" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="tarn.jpg" width="1080" height="810"/></svg></div><p><b>Tracé</b>Dessine une crête au doigt, elle devient des notes.</p></a>
+  <a class="lien" href="#moi">Mes choix en direct</a>
 </main>
 
 <main id="texte" hidden>
@@ -466,13 +501,13 @@ choix('cadre',[['seul','Tracé seul'],['cadre','Cadre entier'],['photo','Avec la
 $('saisie').value=S.texte;
 $('saisie').addEventListener('input',e=>{S.texte=e.target.value;garder();majTexte()});
 function aller(){
-  const h=location.hash.slice(1),v=['meteo','stories','texte','trace'].includes(h)?h:'programme';
+  const h=location.hash.slice(1),o=['meteo','stories','texte','trace','moi'].includes(h)?h:'programme',v=document.body.classList.contains('ferme')&&(o==='programme'||o==='meteo')?'verrou':o;
   for(const m of document.querySelectorAll('main'))m.hidden=m.id!==v;
-  $('tabs').hidden=v==='texte'||v==='trace';
-  for(const a of $('tabs').querySelectorAll('a'))a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+  $('tabs').hidden=['texte','trace','moi'].includes(v);
+  for(const a of $('tabs').querySelectorAll('a'))a.hash==='#'+o?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
   scrollTo(0,0);caler();dispatchEvent(new CustomEvent('vue',{detail:v}));
 }
-window.LAKE={dessinerTitre,svgNotes};
+window.LAKE={dessinerTitre,svgNotes,aller};
 addEventListener('hashchange',aller);aller();
 const pret=()=>{dessinerTitre($('demo'),['TRACK 3'],hex('ardoise'),true,1080);majTexte()};
 document.fonts.load("100px 'Seize Pas'").then(pret,pret);
@@ -480,7 +515,7 @@ if(!window.claude&&'serviceWorker'in navigator&&isSecureContext)navigator.servic
 }
 </script>
 <script src="leaflet.js"></script>
-<script src="traces.js"></script>
+<script src="direct.js"></script>
 <script src="meteo.js"></script>
 <script src="programme.js"></script>
 </body>
