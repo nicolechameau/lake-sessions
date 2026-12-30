@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Atelier Lake Sessions</title>
-<meta name="claude:search" content="Mini app mobile en français pour créer des visuels Lake Sessions. On y écrit des titres en police Seize Pas, chaque ligne étirée à la même largeur, et on trace une crête au doigt sur une photo pour la changer en notes rectangulaires. Export en PNG transparent. Fond ardoise sombre, couleurs brume, toison, fougère et lampe.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lake Sessions</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#14181A">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icone-192.png">
@@ -14,12 +14,13 @@
 <meta name="apple-mobile-web-app-title" content="Lake">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="leaflet.css">
 <style>
 :root{--ardoise:#14181A;--ardoise2:#1E2427;--trait:#2A3236;--brume:#A9B0AE;--toison:#DAD8D0;--fougere:#A84F27;--lampe:#E0A24A}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--ardoise);color:var(--toison);color-scheme:dark;font:19px/1.35 'IM Fell English',Georgia,serif;-webkit-tap-highlight-color:transparent}
-main{max-width:560px;margin:auto;min-height:100vh;min-height:100dvh;padding:12px 16px 20px;display:flex;flex-direction:column;gap:14px}
+main{--bas:calc(66px + env(safe-area-inset-bottom));max-width:560px;margin:auto;min-height:100vh;min-height:100dvh;padding:12px 16px 20px;display:flex;flex-direction:column;gap:14px}
 h1,h2,p,fieldset{margin:0;padding:0;border:0;font-weight:400}
 button,label.b{font:inherit;color:var(--toison);background:var(--trait);border:0;border-radius:12px;min-height:50px;padding:0 16px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1}
 button:disabled{opacity:.4;cursor:default}
@@ -28,8 +29,108 @@ button:disabled{opacity:.4;cursor:default}
 .vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .note{color:var(--brume);font-size:17px}
 
-/* accueil */
-#accueil h1{font-size:42px;line-height:1.05;padding-top:8px}
+/* onglets */
+.onglet{padding-bottom:calc(var(--bas) + 16px)}
+#tabs{position:fixed;z-index:5;left:0;right:0;bottom:0;background:var(--ardoise2);padding-bottom:env(safe-area-inset-bottom)}
+#tabs div{max-width:560px;margin:auto;display:flex;height:66px}
+#tabs a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:var(--brume);text-decoration:none;font-size:17px;line-height:1}
+#tabs svg{width:32px;height:22px;fill:currentColor}
+#tabs [aria-current]{color:var(--toison)}
+#tabs [aria-current] svg{fill:var(--fougere)}
+h3{margin:0;font-weight:400;font-size:21px;line-height:1.2}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+.lien{display:inline-flex;align-items:center;min-height:44px}
+.centre{text-align:center}
+.jours{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.jours button{flex-direction:column;padding:0;min-height:56px;font-size:23px;line-height:1;gap:4px;background:var(--ardoise2)}
+.jours i{font-size:16px;color:var(--brume)}
+.jours [aria-pressed=true]{background:var(--toison);color:var(--ardoise)}
+.jours [aria-pressed=true] i{color:var(--ardoise)}
+
+/* programme */
+#programme{height:100vh;height:100dvh;min-height:0;padding:12px 0 var(--bas);gap:0}
+#programme .jours{padding:0 16px 12px}
+#defil{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+#defil::-webkit-scrollbar{display:none}
+.jour{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overscroll-behavior-y:contain;padding:4px 16px 24px;display:flex;flex-direction:column;gap:12px;outline:0}
+.jour>*{flex:none}
+.jour h2 canvas,#titreM{display:block;max-width:100%;height:92px;width:auto;margin-left:-4px}
+.de{font-size:25px;line-height:1.15;font-style:italic}
+.mini{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:12px;text-decoration:none;color:var(--brume);font-size:16px;line-height:1.2;background:var(--ardoise2);border-radius:12px;padding:12px 14px}
+.mini b{display:block;font-weight:400;font-size:21px;color:var(--toison);white-space:nowrap}
+.mini .note{grid-column:1/-1}
+.tl{list-style:none;margin:6px 0 0;padding:0;position:relative}
+.tl::before{content:"";position:absolute;left:65px;top:14px;bottom:100px;width:2px;background:var(--trait)}
+.tl li{display:grid;grid-template-columns:52px 1fr;column-gap:32px;padding-bottom:22px;position:relative}
+.tl time{color:var(--brume);font-size:18px;line-height:25px;text-align:right;white-space:nowrap}
+.tl li>time::after{content:"";position:absolute;left:57px;margin-top:7px;width:18px;height:12px;border-radius:4px;background:#566166}
+.tl .tr>time::after{background:var(--brume)}
+.tl .arr{padding-top:8px}
+.tl .tr .arr p:first-child{line-height:25px}
+.no{display:inline-block;background:var(--trait);border-radius:7px;padding:2px 8px;font-size:18px;line-height:1.2;white-space:nowrap}
+.tl .etape-trail{display:block;position:relative;background:var(--ardoise);padding-top:2px}
+.dodo>div{background:var(--lampe);color:var(--ardoise);border-radius:12px;padding:12px 14px 6px;margin-top:-10px}
+.dodo h3{font-size:24px}
+.tl .dodo>time::after{background:var(--lampe)}
+.tl .dodo{padding-bottom:4px}
+.plans{display:flex;gap:5px}
+.plans button{flex:1;min-height:48px;font-size:24px;padding:0 6px;border-radius:12px 12px 0 0;background:var(--ardoise);color:var(--brume)}
+.plans [aria-selected=true]{background:var(--ardoise2);color:var(--toison)}
+.plans .choisi{color:var(--toison);box-shadow:inset 0 4px var(--fougere)}
+.plans .choisi[aria-selected=true]{background:var(--fougere)}
+.plan{background:var(--ardoise2);border-radius:0 0 12px 12px;padding-bottom:14px;overflow:hidden}
+.chiffres{display:flex;flex-wrap:wrap;gap:2px 20px;padding:12px 14px;font-size:26px;line-height:1.15}
+.chiffres span{white-space:nowrap}
+.actif .chiffres{background:var(--fougere)}
+.voir{display:block;position:relative;width:100%;height:230px;padding:0;border-radius:0;background:var(--trait);overflow:hidden}
+.voir .carte{position:absolute;inset:0;pointer-events:none;background:var(--trait);z-index:0}
+.carte .leaflet-tile-pane{filter:grayscale(1) brightness(.62) contrast(1.1)}
+.actif .carte .leaflet-tile-pane{filter:grayscale(.35) sepia(.2) brightness(.86)}
+.loupe{position:absolute;z-index:1;right:10px;bottom:10px;background:var(--ardoise);border-radius:9px;padding:8px 12px;font-size:17px}
+.pin{border-radius:5px;background:var(--toison);border:2px solid var(--ardoise)}
+.pin.nuit{background:var(--lampe)}
+.profil{display:block;width:calc(100% - 28px);margin:14px 14px 0}
+.corps{padding:12px 14px 0;display:flex;flex-direction:column;gap:8px}
+.plan .go{width:calc(100% - 28px);margin:14px 14px 0}
+.actif .go:disabled{opacity:1;background:var(--trait);color:var(--toison)}
+.plan>.centre{padding-top:8px}
+.risques{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.risques li{display:block;padding:5px 11px;border-radius:9px;background:var(--trait);font-size:18px}
+details{border-top:1px solid var(--trait)}
+summary{min-height:48px;display:flex;align-items:center;gap:8px;font-size:22px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";margin-left:auto;color:var(--brume)}
+[open]>summary::after{content:"–"}
+.etape{display:grid;grid-template-columns:52px 1fr;gap:10px;padding-bottom:12px;align-items:start;line-height:1.3;font-size:18px}
+.etape .no{text-align:center;padding:2px 0}
+#plein{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border-radius:0}
+#plein[open]{display:flex;flex-direction:column}
+#plein header{padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+#plein header button{width:auto;margin:0;font-size:22px;padding:0 20px}
+#grande{flex:1;background:var(--trait)}
+.leaflet-container{font:15px 'IM Fell English',Georgia,serif}
+
+/* météo */
+.bloc{background:var(--ardoise2);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.bloc h2{font-size:27px;line-height:1.1}
+.mes{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px}
+.mes dt{color:var(--brume);font-size:16px}.mes dd{margin:0;font-size:22px;line-height:1.15}
+.court{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+#synthese{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#synthese div{background:var(--ardoise2);border-radius:12px;padding:12px 14px}
+#synthese h3{font-size:18px;color:var(--brume)}
+#synthese b{display:block;font-weight:400;font-size:38px;line-height:1.1}
+#synthese small{font-size:20px}
+#synthese span{color:var(--brume);font-size:16px;line-height:1.2;display:block}
+#sources{width:100%;border-collapse:collapse;font-size:18px;font-variant-numeric:lining-nums}
+#sources th,#sources td{font-weight:400;text-align:right;padding:9px 0 9px 6px;border-top:1px solid var(--trait)}
+#sources thead th{border:0;color:var(--brume);font-size:16px;line-height:1.1;vertical-align:bottom}
+#sources thead i{display:block;font-size:15px}
+#sources th:first-child{text-align:left;padding-left:0;line-height:1.1}
+@media(max-width:359px){#sources{font-size:16px}#sources th,#sources td{padding-left:3px}#sources thead th{font-size:14px}}
+
+/* stories */
+#stories h1{font-size:42px;line-height:1.05;padding-top:8px}
 .card{flex:1 1 250px;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;text-decoration:none;color:var(--toison);background:var(--ardoise2)}
 .card>div{flex:1;min-height:150px;position:relative;overflow:hidden}
 .card canvas,.card svg{position:absolute;inset:0;width:100%;height:100%}
@@ -82,14 +183,35 @@ dialog button{width:100%;margin-top:14px}
 </style>
 </head>
 <body>
-<main id="accueil">
-  <h1>Lake Sessions</h1>
+<main id="programme" class="onglet">
+  <h1 class="vh">Programme</h1>
+  <nav class="jours" id="jours" aria-label="Jours"></nav>
+  <div id="defil"></div>
+</main>
+
+<main id="meteo" class="onglet" hidden>
+  <h1><canvas id="titreM" role="img" aria-label="Météo"></canvas></h1>
+  <section class="bloc" aria-labelledby="titreB"><h2 id="titreB">Bulletin Weatherline</h2><div id="bulletin" style="display:contents"></div></section>
+  <nav class="jours" id="joursM" aria-label="Jour de prévision"></nav>
+  <p class="de" id="lieuM"></p>
+  <div id="synthese"></div>
+  <section class="bloc"><h2>Source par source</h2><table id="sources"></table>
+    <p class="note">Pluie et neige sur 24 h, le reste entre 8h et 18h. La neige est comptée quand il fait 1 °C ou moins. Zéro degré : le point le plus bas de la journée, à 50 m près. Vent en crête : vers 750 m. Rafales : près du sol, donc sous-estimées en montagne. Un tiret : la source ne va pas encore jusqu’à ce jour.</p></section>
+  <section class="bloc"><h2>Autres bulletins</h2>
+    <a class="lien" href="https://weather.metoffice.gov.uk/specialist-forecasts/mountain/lake-district" target="_blank" rel="noopener">Met Office, montagne (en anglais)</a>
+    <a class="lien" href="https://www.mwis.org.uk/forecasts/english-and-welsh/lake-district" target="_blank" rel="noopener">MWIS, Lake District (en anglais)</a></section>
+  <button id="rafraichir">Actualiser</button>
+  <p class="note centre" role="status"><span id="majM"></span> Données <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+</main>
+
+<main id="stories" class="onglet" hidden>
+  <h1>Stories</h1>
   <a class="card t" href="#texte"><div><canvas id="demo" aria-hidden="true"></canvas></div><p><b>Texte</b>Un titre sur fond transparent, ligne par ligne.</p></a>
   <a class="card" href="#trace"><div><svg id="crete" viewBox="0 0 1080 810" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="tarn.jpg" width="1080" height="810"/></svg></div><p><b>Tracé</b>Dessine une crête au doigt, elle devient des notes.</p></a>
 </main>
 
 <main id="texte" hidden>
-  <header><a href="#accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4M11 5l-7 7 7 7"/></svg>Accueil</a><h2>Texte</h2></header>
+  <header><a href="#stories"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4M11 5l-7 7 7 7"/></svg>Stories</a><h2>Texte</h2></header>
   <div id="apercu"><canvas id="titre" role="img" aria-label="Aperçu du titre"></canvas></div>
   <label><span class="vh">Ton texte</span><textarea id="saisie" rows="3" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Une ligne par retour à la ligne"></textarea></label>
   <p class="note" id="manque" role="status" hidden></p>
@@ -100,7 +222,7 @@ dialog button{width:100%;margin-top:14px}
 </main>
 
 <main id="trace" hidden>
-  <header><a href="#accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4M11 5l-7 7 7 7"/></svg>Accueil</a><h2>Tracé</h2></header>
+  <header><a href="#stories"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4M11 5l-7 7 7 7"/></svg>Stories</a><h2>Tracé</h2></header>
   <input class="vh" type="file" id="fichier" accept="image/*" tabindex="-1" aria-label="Photo de fond">
   <div class="depart" id="depart">
     <button class="b" id="choisir"><svg id="picto" viewBox="0 0 540 222" aria-hidden="true"></svg>Choisir une photo</button>
@@ -121,6 +243,13 @@ dialog button{width:100%;margin-top:14px}
   </div>
 </main>
 
+<nav id="tabs" aria-label="Onglets"><div>
+  <a href="#programme"><svg viewBox="0 0 32 22" aria-hidden="true"><rect x="0" y="0" width="14" height="6" rx="2"/><rect x="9" y="8" width="14" height="6" rx="2"/><rect x="18" y="16" width="14" height="6" rx="2"/></svg>Programme</a>
+  <a href="#meteo"><svg viewBox="0 0 32 22" aria-hidden="true"><rect x="0" y="12" width="7" height="6" rx="2"/><rect x="8.3" y="6" width="7" height="6" rx="2"/><rect x="16.6" y="0" width="7" height="6" rx="2"/><rect x="25" y="8" width="7" height="6" rx="2"/></svg>Météo</a>
+  <a href="#stories"><svg viewBox="0 0 32 22" aria-hidden="true"><rect x="3" y="0" width="12" height="22" rx="3"/><rect x="18" y="0" width="12" height="22" rx="3"/></svg>Stories</a>
+</div></nav>
+
+<dialog id="plein" aria-labelledby="pleinT"><header><button id="fermerCarte">Fermer</button><p id="pleinT"></p></header><div id="grande"></div></dialog>
 <dialog id="feuille"><img id="rendu" alt="Ton image PNG"><p>Appui long sur l'image, puis « Enregistrer dans Photos ».</p><button id="fermer">Fermer</button></dialog>
 
 <script>
@@ -337,15 +466,22 @@ choix('cadre',[['seul','Tracé seul'],['cadre','Cadre entier'],['photo','Avec la
 $('saisie').value=S.texte;
 $('saisie').addEventListener('input',e=>{S.texte=e.target.value;garder();majTexte()});
 function aller(){
-  const v=['texte','trace'].includes(location.hash.slice(1))?location.hash.slice(1):'accueil';
+  const h=location.hash.slice(1),v=['meteo','stories','texte','trace'].includes(h)?h:'programme';
   for(const m of document.querySelectorAll('main'))m.hidden=m.id!==v;
-  scrollTo(0,0);caler();
+  $('tabs').hidden=v==='texte'||v==='trace';
+  for(const a of $('tabs').querySelectorAll('a'))a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+  scrollTo(0,0);caler();dispatchEvent(new CustomEvent('vue',{detail:v}));
 }
+window.LAKE={dessinerTitre,svgNotes};
 addEventListener('hashchange',aller);aller();
 const pret=()=>{dessinerTitre($('demo'),['TRACK 3'],hex('ardoise'),true,1080);majTexte()};
 document.fonts.load("100px 'Seize Pas'").then(pret,pret);
 if(!window.claude&&'serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
+<script src="leaflet.js"></script>
+<script src="traces.js"></script>
+<script src="meteo.js"></script>
+<script src="programme.js"></script>
 </body>
 </html>

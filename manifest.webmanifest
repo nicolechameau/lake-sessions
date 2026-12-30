@@ -1,7 +1,7 @@
 {
-  "name": "Atelier Lake Sessions",
+  "name": "Lake Sessions",
   "short_name": "Lake",
-  "description": "Titres et tracés Lake Sessions en PNG transparent.",
+  "description": "Programme, météo et stories de la semaine dans le Lake District.",
   "lang": "fr",
   "id": "./",
   "start_url": "./",

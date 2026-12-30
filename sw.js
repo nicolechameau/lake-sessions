@@ -1,6 +1,6 @@
 // Hors ligne : réseau d'abord (3 s au plus), sinon la dernière copie gardée sur le téléphone.
-const CACHE = 'lake-sessions-1';
-const FICHIERS = ['./', 'fonts.css', 'tarn.jpg', 'manifest.webmanifest', 'icone-180.png', 'icone-192.png'];
+const CACHE = 'lake-sessions-2';
+const FICHIERS = ['./', 'fonts.css', 'leaflet.css', 'leaflet.js', 'traces.js', 'meteo.js', 'programme.js', 'tarn.jpg', 'manifest.webmanifest', 'icone-180.png', 'icone-192.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
