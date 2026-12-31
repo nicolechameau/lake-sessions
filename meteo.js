@@ -39,7 +39,8 @@ function resumer(h,m,z){
     })};
 }
 const API='https://api.open-meteo.com/v1/forecast?timezone=Europe/London';
-const demander=async u=>{const r=await fetch(API+u);if(!r.ok)throw Error(r.status);return r.json()};
+const delai=()=>({signal:AbortSignal.timeout?.(15e3)}); // une demande sans réponse ne doit pas bloquer les suivantes
+const demander=async u=>{const r=await fetch(API+u,delai());if(!r.ok)throw Error(r.status);return r.json()};
 const NIV=v=>NIVEAUX.map(p=>`${v}_${p}hPa`);
 async function jour(j){
   const d=j[0],date=`${mois}-${String(d).padStart(2,'0')}`,z=alts(d);
@@ -70,8 +71,10 @@ async function auSol(){
 }
 let M=lire('lake-meteo-7')||{t:0,j:{},sol:{}},B=lire('lake-bulletin'),etat='',etatB='',actif=0,A=2,enCours=false;
 const prevenir=()=>dispatchEvent(new Event('meteo'));
-async function charger(force){
-  if(enCours||(!force&&Date.now()-M.t<36e5&&Object.keys(M.j).length===7&&B))return;
+const visible=()=>!document.hidden&&!$('meteo').hidden;
+/* Seulement quand l'onglet Météo est à l'écran : ni minuterie, ni arrière-plan. Rien de neuf à demander avant 10 min. */
+async function charger(){
+  if(!visible()||enCours||(Date.now()-M.t<6e5&&Object.keys(M.j).length===7&&B))return;
   enCours=true;etat='Mise à jour…';dessiner();
   let ok=0;const file=[...JOURS],suite=async()=>{ // deux demandes à la fois, un second essai : le service limite les rafales
     for(let j;j=file.shift();)for(let e=0;e<2;e++)try{M.j[j[0]]=await jour(j);ok++;dessiner();prevenir();break}catch{await new Promise(r=>setTimeout(r,1500))}
@@ -83,7 +86,7 @@ async function charger(force){
   dessiner();prevenir();
 }
 async function bulletin(){
-  try{const r=await fetch(BULLETIN,{cache:'no-store'});if(!r.ok)throw 0;B=await r.json();ecrire('lake-bulletin',B);etatB=''}catch{etatB='injoignable'}
+  try{const r=await fetch(BULLETIN,{cache:'no-store',...delai()});if(!r.ok)throw 0;B=await r.json();ecrire('lake-bulletin',B);etatB=''}catch{etatB='injoignable'}
 }
 const med=(d,k,a)=>mediane((M.j[d]||[]).map(x=>a==null?x[k]:x.a[a][k]));
 const trail=j=>j[5]>500;
@@ -135,7 +138,7 @@ const deg=(d,a)=>`${nb(med(d,'min',a))} / ${nb(med(d,'max',a))}`;
 /* Petit composant du Programme */
 window.METEO={JOURS,mini(d){
   const j=JOURS.find(x=>x[0]===d),a=trail(j)?2:0;
-  if(!M.j[d])return`<p class="note">${etat||'Prévision à venir.'}</p>`;
+  if(!M.j[d])return`<p class="note">${etat||'Ouvre la météo pour charger la prévision.'}</p>`;
   const n=med(d,'neige',a);
   return`${icone(ciel(d))}<span><b>${degC(d,a)} °C</b>${a?'à 800 m':'à '+esc(j[2])}</span><span>${n>=.5&&med(d,'pluie',a)<.5?`<b class="eau">${nb(n)} cm</b>de neige`:`<b class="${Math.round(med(d,'pluie',a))>0?'eau':''}">${nb(med(d,'pluie',a))} mm</b>${n>=.5?`et ${nb(n)} cm de neige`:'de pluie'}`}</span><span><b class="${niveau(med(d,'vent',a))}">${nb(med(d,'vent',a))} km/h</b>de vent</span>`;
 }};
@@ -216,6 +219,7 @@ function courbe(L){
   return`<div class="profil"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sur la journée : ${pl} mm de pluie et ${ne} cm de neige">${g}${trait(p,BLEU)}${trait(n,BLANC)}</svg></div><p class="legende"><span><i style="background:${BLEU}"></i>Pluie, mm/h</span><span><i style="background:${BLANC}"></i>Neige, cm/h</span></p>`;
 }
 let lu=false;
+const quand=t=>{const d=new Date(t),h=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}).replace(':','h');return d.toDateString()===new Date().toDateString()?`à ${h}`:`le ${d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} à ${h}`};
 function dessiner(){
   $('bulletin').innerHTML=dessinerBulletin();$('resume').textContent=resumeB();photo();
   const j=JOURS[actif],d=j[0],z=alts(d),L=M.j[d]||[],c=ciel(d);
@@ -230,14 +234,14 @@ function dessiner(){
   document.querySelectorAll('.alt').forEach(e=>e.innerHTML=['Vallée','500 m','800 m'].map((t,a)=>`<button data-a="${a}" aria-pressed="${a===A}">${t}</button>`).join(''));
   $('courbe').innerHTML=courbe(L);
   $('sources').innerHTML=`<thead><tr><th scope="col">Source</th><th scope="col">Temp.<i>°C</i></th><th scope="col">Neige<i>cm</i></th><th scope="col">Pluie<i>mm</i></th><th scope="col">Vent<i>km/h</i></th></tr></thead><tbody>${MODELES.map((m,i)=>{const x=L[i]?.a[A]||{};return`<tr><th scope="row">${m[1]}</th><td>${x.min==null?'–':cT(x.min)+' / '+cT(x.max)}</td><td>${cP(x.neige)}</td><td>${cP(x.pluie)}</td><td>${cV(x.vent)}</td></tr>`}).join('')}</tbody>`;
-  $('majM').textContent=etat;
+  $('majM').textContent=[etat,M.t&&!enCours?`Mis à jour ${quand(M.t)}.`:''].filter(Boolean).join(' ');
 }
 $('joursM').addEventListener('click',e=>{const b=e.target.closest('button');if(b){actif=+b.dataset.i;dessiner();$('joursM').children[actif].focus({preventScroll:true})}});
 $('bulletin').addEventListener('click',e=>{const k=e.target.dataset?.b;if(k==='lu')lu=!lu;else return;dessiner();document.querySelector(`[data-b=${k}]`)?.focus({preventScroll:true})});
 document.querySelectorAll('.alt').forEach(z=>z.addEventListener('click',e=>{const b=e.target.closest('button');if(b){A=+b.dataset.a;dessiner();z.children[A].focus({preventScroll:true})}}));
-$('rafraichir').onclick=()=>charger(true);
 addEventListener('jour',e=>{actif=e.detail;dessiner()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)charger()});
-addEventListener('online',()=>charger());
+addEventListener('vue',charger); // ouverture de l'onglet
+document.addEventListener('visibilitychange',charger); // retour dans l'app, sur l'onglet
+addEventListener('online',charger);
 dessiner();charger();
 });

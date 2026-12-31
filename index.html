@@ -13,8 +13,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lake">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="fonts.css?v=11">
-<link rel="stylesheet" href="leaflet.css?v=11">
+<link rel="stylesheet" href="fonts.css?v=12">
+<link rel="stylesheet" href="leaflet.css?v=12">
 <style>
 :root{--ardoise:#14181A;--ardoise2:#1E2427;--trait:#2A3236;--brume:#A9B0AE;--toison:#DAD8D0;--fougere:#A84F27;--lampe:#E0A24A}
 :root{--haut:env(safe-area-inset-top,0px)}
@@ -305,7 +305,6 @@ dialog button{width:100%;margin-top:14px}
     <a class="lien" href="https://weather.metoffice.gov.uk/specialist-forecasts/mountain/lake-district" target="_blank" rel="noopener">Met Office, montagne (en anglais)</a>
     <a class="lien" href="https://www.mwis.org.uk/forecasts/english-and-welsh/lake-district" target="_blank" rel="noopener">MWIS, Lake District (en anglais)</a>
     <a class="lien" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo, données de cette page</a></section>
-  <button id="rafraichir">Actualiser</button>
   <p class="note centre" role="status" id="majM"></p>
 </main>
 
@@ -614,9 +613,9 @@ document.fonts.load("100px 'Seize Pas'").then(pret,pret);
 if(!window.claude&&'serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
-<script src="leaflet.js?v=11"></script>
-<script src="direct.js?v=11"></script>
-<script src="meteo.js?v=11"></script>
-<script src="programme.js?v=11"></script>
+<script src="leaflet.js?v=12"></script>
+<script src="direct.js?v=12"></script>
+<script src="meteo.js?v=12"></script>
+<script src="programme.js?v=12"></script>
 </body>
 </html>
