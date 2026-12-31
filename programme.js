@@ -39,7 +39,7 @@ function profil(k,coul,midi,W=680,H=242){
   return{x,y,G,X,haut,bas,H,svg:`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Profil d’altitude : de ${lo} à ${hi} mètres sur ${nombre(km)} kilomètres">${g}<path d="M${pts}L${X} ${bas}L${G} ${bas}Z" fill="${coul}" opacity=".28"/><path d="M${pts}" fill="none" stroke="${coul}" stroke-width="4" stroke-linejoin="round"/>${midi?.km?note(midi.km/km,'#E0A24A'):''}${note(m,'#DAD8D0')}<text class="haut" x="${Math.min(Math.max(x(m),G+44),X-44)}" y="${y(hi)-23}" text-anchor="middle">${hi} m</text><g class="curseur"></g></svg>`};
 }
 const TUILES=['https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenStreetMap, SRTM, OpenTopoMap (CC-BY-SA)'}];
-const FIN=L.divIcon({className:'pin nuit',iconSize:[22,16]}),DEBUT=L.divIcon({className:'pin',iconSize:[22,16]}),MIDI=L.divIcon({className:'pin midi',iconSize:[18,18]});
+const FIN=L.divIcon({className:'pin nuit',iconSize:[22,16]}),DEBUT=L.divIcon({className:'pin',iconSize:[22,16]}),MIDI=L.divIcon({className:'pin midi',iconSize:[22,16]});
 const carre=c=>L.divIcon({className:'pin carre '+c,iconSize:[14,14]}); // grande carte : repères discrets
 function tracer(map,k,actif,grand,midi){
   const p=points(k);
