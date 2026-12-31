@@ -200,9 +200,9 @@ function dessinerBulletin(){
 /* Pluie et neige heure par heure, à l'altitude choisie : rythme moyen des sources, totaux du tableau. */
 function courbe(L){
   const S=L.map(x=>x.a[A]).filter(a=>a.hp);
-  if(!S.length)return`<p class="note">${etat||'Prévision à venir.'}</p>`;
+  if(!S.length)return`<p class="note vide">${etat||'Prévision à venir.'}</p>`;
   const m=(k,q)=>{const v=H24.map(i=>S.reduce((t,a)=>t+a[k][i],0)),s=v.reduce((a,b)=>a+b,0),t=mediane(S.map(a=>a[q]));return v.map(x=>s?x/s*t:0)},p=m('hp','pluie'),n=m('hn','neige'),hi=Math.max(...p,...n);
-  if(hi<.05)return'<p class="note">Aucune précipitation prévue.</p>';
+  if(hi<.05)return'<p class="note vide">Aucune précipitation prévue.</p>';
   const W=680,H=250,G=54,X=W-12,haut=16,bas=H-38,pas=[.2,.5,1,2,5,10].find(q=>hi/q<=3)||20,y1=Math.ceil(hi/pas-1e-9)*pas;
   const x=i=>+(G+(X-G)*(i+.5)/24).toFixed(1),xh=h=>G+(X-G)*h/24,y=v=>+(bas-(bas-haut)*v/y1).toFixed(1);
   let g='';
@@ -220,28 +220,50 @@ function courbe(L){
 }
 let lu=false;
 const quand=t=>{const d=new Date(t),h=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}).replace(':','h');return d.toDateString()===new Date().toDateString()?`à ${h}`:`le ${d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} à ${h}`};
-function dessiner(){
-  $('bulletin').innerHTML=dessinerBulletin();$('resume').textContent=resumeB();photo();
-  const j=JOURS[actif],d=j[0],z=alts(d),L=M.j[d]||[],c=ciel(d);
-  $('joursM').innerHTML=JOURS.map((x,i)=>`<button data-i="${i}" aria-pressed="${i===actif}"><i>${x[1]}</i>${x[0]}${icone(ciel(x[0]))}<small>${M.j[x[0]]?deg(x[0],0).replaceAll(' ','')+'°':''}</small></button>`).join('');
-  const cent=x=>x==null?null:Math.round(x/50)*50,tete=`<th scope="col">Vallée</th><th scope="col">500 m</th><th scope="col">800 m</th>`;
+/* Une page par jour, mêmes gestes et mêmes animations que le Programme. */
+const defil=$('defilM'),barre=$('joursM');
+defil.innerHTML=JOURS.map(j=>`<section class="prevision" aria-label="${j[1]} ${j[0]}"><p class="de">${j[2]}</p><div class="ciel"></div>
+  <section class="bloc" aria-label="Prévision par altitude"><table class="synthese"></table></section>
+  <section class="bloc" aria-label="Détail par altitude"><div class="alt" role="group" aria-label="Altitude">${['Vallée','500 m','800 m'].map((t,a)=>`<button data-a="${a}">${t}</button>`).join('')}</div>
+    <h2>Pluie et neige</h2><div class="courbe"></div>
+    <h2>Source par source</h2><table class="sources"></table></section></section>`).join('');
+barre.innerHTML='<span class="glisse" aria-hidden="true"></span>'+JOURS.map((_,i)=>`<button data-i="${i}"></button>`).join('');
+function marquer(i){
+  const change=i!==actif;actif=i;
+  barre.querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+  [...defil.children].forEach((s,k)=>s.inert=k!==i);
+  if(change)dispatchEvent(new CustomEvent('jourM',{detail:i}));
+}
+const suivre=()=>{if(defil.clientWidth)barre.style.setProperty('--pos',defil.scrollLeft/defil.clientWidth)};
+let saut=0,minut=0;
+const aller=(i,doux)=>{if(!doux&&i!==actif){barre.classList.add('saut');clearTimeout(saut);saut=setTimeout(()=>barre.classList.remove('saut'),320)}defil.scrollTo({left:i*defil.clientWidth,behavior:doux&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'instant'});suivre();marquer(i)};
+defil.addEventListener('scroll',()=>{suivre();clearTimeout(minut);minut=setTimeout(()=>{if(!defil.clientWidth)return;const i=Math.round(defil.scrollLeft/defil.clientWidth);if(i!==actif)marquer(i)},90)},{passive:true});
+barre.addEventListener('click',e=>{const b=e.target.closest('button');if(b)aller(+b.dataset.i,Math.abs(b.dataset.i-actif)===1)});
+new ResizeObserver(()=>{if(defil.clientWidth)aller(actif)}).observe(defil);
+function dessinerJour(j,b,s){
+  const d=j[0],L=M.j[d]||[],c=ciel(d),q=x=>s.querySelector(x);
+  b.innerHTML=`<i>${j[1]}</i>${d}${icone(c)}<small>${M.j[d]?deg(d,0).replaceAll(' ','')+'°':''}</small>`;
+  const tete='<th scope="col">Vallée</th><th scope="col">500 m</th><th scope="col">800 m</th>';
   const rang=(t,u,f)=>`<tr><th scope="row">${t} <i>${u}</i></th>${[0,1,2].map(a=>`<td>${f(a)}</td>`).join('')}</tr>`;
-  $('lieuM').textContent=j[2];
-  $('ciel').innerHTML=c?`${icone(c)}<div><p>${CIELS[c][0]}</p><p class="note">${phraseVue(d)}</p></div>`:`<p class="note">${etat||'Pas encore prévu.'}</p>`;
-  $('synthese').innerHTML=`<thead><tr><th scope="col"></th>${tete}</tr></thead><tbody>${
+  q('.ciel').innerHTML=c?`${icone(c)}<div><p>${CIELS[c][0]}</p><p class="note">${phraseVue(d)}</p></div>`:`<p class="note">${etat||'Pas encore prévu.'}</p>`;
+  q('.synthese').innerHTML=`<thead><tr><th scope="col"></th>${tete}</tr></thead><tbody>${
     rang('Temp. max','°C',a=>cT(med(d,'max',a)))+rang('Temp. min','°C',a=>cT(med(d,'min',a)))+rang('Chute de neige','cm',a=>cP(med(d,'neige',a)))+rang('Neige au sol','cm',a=>cP(M.sol?.[d]?.[a]))+rang('Pluie','mm',a=>cP(med(d,'pluie',a)))+rang('Vent','km/h',a=>cV(med(d,'vent',a)))+rang('Rafales','km/h',a=>a?'–':cV(med(d,'raf')))
   }<tr class="mots"><th scope="row">Visibilité</th>${[0,1,2].map(a=>{const v=voit(d,a);return`<td class="${v?.[1]===2?'mal':''}">${v?v[0]:'–'}</td>`}).join('')}</tr></tbody>`;
-  document.querySelectorAll('.alt').forEach(e=>e.innerHTML=['Vallée','500 m','800 m'].map((t,a)=>`<button data-a="${a}" aria-pressed="${a===A}">${t}</button>`).join(''));
-  $('courbe').innerHTML=courbe(L);
-  $('sources').innerHTML=`<thead><tr><th scope="col">Source</th><th scope="col">Temp.<i>°C</i></th><th scope="col">Neige<i>cm</i></th><th scope="col">Pluie<i>mm</i></th><th scope="col">Vent<i>km/h</i></th></tr></thead><tbody>${MODELES.map((m,i)=>{const x=L[i]?.a[A]||{};return`<tr><th scope="row">${m[1]}</th><td>${x.min==null?'–':cT(x.min)+' / '+cT(x.max)}</td><td>${cP(x.neige)}</td><td>${cP(x.pluie)}</td><td>${cV(x.vent)}</td></tr>`}).join('')}</tbody>`;
+  s.querySelectorAll('.alt button').forEach((e,a)=>e.setAttribute('aria-pressed',a===A));
+  q('.courbe').innerHTML=courbe(L);
+  q('.sources').innerHTML=`<thead><tr><th scope="col">Source</th><th scope="col">Temp.<i>°C</i></th><th scope="col">Neige<i>cm</i></th><th scope="col">Pluie<i>mm</i></th><th scope="col">Vent<i>km/h</i></th></tr></thead><tbody>${MODELES.map((m,i)=>{const x=L[i]?.a[A]||{};return`<tr><th scope="row">${m[1]}</th><td>${x.min==null?'–':cT(x.min)+' / '+cT(x.max)}</td><td>${cP(x.neige)}</td><td>${cP(x.pluie)}</td><td>${cV(x.vent)}</td></tr>`}).join('')}</tbody>`;
+}
+function dessiner(){
+  $('bulletin').innerHTML=dessinerBulletin();$('resume').textContent=resumeB();photo();
+  JOURS.forEach((j,i)=>dessinerJour(j,barre.querySelectorAll('button')[i],defil.children[i]));
   $('majM').textContent=[etat,M.t&&!enCours?`Mis à jour ${quand(M.t)}.`:''].filter(Boolean).join(' ');
 }
-$('joursM').addEventListener('click',e=>{const b=e.target.closest('button');if(b){actif=+b.dataset.i;dessiner();$('joursM').children[actif].focus({preventScroll:true})}});
 $('bulletin').addEventListener('click',e=>{const k=e.target.dataset?.b;if(k==='lu')lu=!lu;else return;dessiner();document.querySelector(`[data-b=${k}]`)?.focus({preventScroll:true})});
-document.querySelectorAll('.alt').forEach(z=>z.addEventListener('click',e=>{const b=e.target.closest('button');if(b){A=+b.dataset.a;dessiner();z.children[A].focus({preventScroll:true})}}));
-addEventListener('jour',e=>{actif=e.detail;dessiner()});
+defil.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){A=+b.dataset.a;dessiner()}});
+addEventListener('jour',e=>{if(e.detail!==actif)aller(e.detail)}); // même jour que le Programme, et inversement (jourM)
+addEventListener('vue',e=>{if(e.detail==='meteo')aller(actif)}); // un écran caché perd son défilement
 addEventListener('vue',charger); // ouverture de l'onglet
 document.addEventListener('visibilitychange',charger); // retour dans l'app, sur l'onglet
 addEventListener('online',charger);
-dessiner();charger();
+marquer(actif);dessiner();charger();
 });

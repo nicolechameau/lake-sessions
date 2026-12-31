@@ -13,8 +13,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lake">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="fonts.css?v=13">
-<link rel="stylesheet" href="leaflet.css?v=13">
+<link rel="stylesheet" href="fonts.css?v=14">
+<link rel="stylesheet" href="leaflet.css?v=14">
 <style>
 :root{--ardoise:#14181A;--ardoise2:#1E2427;--trait:#2A3236;--brume:#A9B0AE;--toison:#DAD8D0;--fougere:#A84F27;--lampe:#E0A24A}
 :root{--haut:env(safe-area-inset-top,0px)}
@@ -52,11 +52,11 @@ a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 
 /* pastille du jour : glisse avec les pages */
 #jours{position:relative;isolation:isolate}
-#jours button{position:relative;background:none}
-#jours button::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:12px;background:var(--ardoise2)}
+:is(#jours,#joursM) button{position:relative;background:none}
+:is(#jours,#joursM) button::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:12px;background:var(--ardoise2)}
 .glisse{position:absolute;z-index:-1;top:0;left:16px;width:calc((100% - 62px)/7);height:56px;border-radius:12px;background:var(--fougere);transform:translateX(calc(var(--pos,0)*(100% + 5px)));will-change:transform}
 .saut .glisse{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
-#jours i{transition:color .2s}
+.jours i{transition:color .2s}
 
 /* plans */
 @keyframes entre{from{opacity:0;transform:translateX(calc(var(--sens,1)*22px))}}
@@ -189,33 +189,39 @@ input[type=password]{font:inherit;font-size:22px;width:100%;min-height:52px;back
 .mes{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px}
 .mes dt{color:var(--brume);font-size:16px}.mes dd{margin:0;font-size:22px;line-height:1.15}
 .court{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
-#ciel{display:flex;align-items:center;gap:14px}
-#ciel svg{width:76px;height:60px;flex:none}
-#ciel p{font-size:25px;line-height:1.15}
-#ciel .note{font-size:17px}
+.ciel{display:flex;align-items:center;gap:14px}
+.ciel svg{width:76px;height:60px;flex:none}
+.ciel p{font-size:25px;line-height:1.15}
+.ciel .note{font-size:17px}
 /* tableaux : trois colonnes de même largeur, lignes de même hauteur, chiffres alignés à droite */
-#synthese,#sources{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:lining-nums tabular-nums}
-#synthese th,#synthese td,#sources th,#sources td{box-sizing:border-box;height:46px;padding:0;font-weight:400;line-height:1;text-align:right;vertical-align:middle;border-top:1px solid var(--trait);white-space:nowrap}
-#synthese th:first-child,#sources th:first-child{text-align:left}
-#synthese th:first-child{width:40%}
-#synthese thead th,#sources thead th{border:0;height:34px;color:var(--brume);font-size:17px}
-#synthese tbody th{font-size:17px}
-#synthese th i{font-size:14px;color:var(--brume)}
-#synthese td{font-size:21px}
-#synthese .mots td{font-size:15px}
-#synthese .mal{color:var(--lampe)}
-#sources{font-size:18px}
-#sources th:first-child{width:26%}
-#sources th:nth-child(2){width:20%}
-#sources thead th{height:44px;line-height:1.1;font-size:16px}
-#sources thead i{display:block;font-size:15px}
-#courbe .profil{margin:0}
+.synthese,.sources{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:lining-nums tabular-nums}
+.synthese th,.synthese td,.sources th,.sources td{box-sizing:border-box;height:46px;padding:0;font-weight:400;line-height:1;text-align:right;vertical-align:middle;border-top:1px solid var(--trait);white-space:nowrap}
+.synthese th:first-child,.sources th:first-child{text-align:left}
+.synthese th:first-child{width:40%}
+.synthese thead th,.sources thead th{border:0;height:34px;color:var(--brume);font-size:17px}
+.synthese tbody th{font-size:17px}
+.synthese th i{font-size:14px;color:var(--brume)}
+.synthese td{font-size:21px}
+.synthese .mots td{font-size:15px}
+.synthese .mal{color:var(--lampe)}
+.sources{font-size:18px}
+.sources th:first-child{width:26%}
+.sources th:nth-child(2){width:20%}
+.sources thead th{height:44px;line-height:1.1;font-size:16px}
+.sources thead i{display:block;font-size:15px}
+.courbe .profil{margin:0}
+.courbe .vide{aspect-ratio:680/250;margin-bottom:29px;display:grid;place-items:center} /* même hauteur que la courbe : rien ne bouge en changeant de jour */
 .legende{display:flex;gap:18px;color:var(--brume);font-size:17px;padding-top:6px}
 .legende i{display:inline-block;width:16px;height:10px;border-radius:3px;margin-right:7px}
 .alt{display:flex;gap:6px}
 .alt~h2{margin-top:8px}
 .alt button{flex:1;min-height:44px;font-size:18px;padding:0 6px}
 .alt [aria-pressed=true]{background:var(--fougere)}
+#joursM .glisse{top:8px;bottom:8px;height:auto}
+/* une page par jour, comme le Programme ; la hauteur, elle, défile avec l'écran */
+#defilM{flex:none;margin:0 -16px;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+#defilM::-webkit-scrollbar{display:none}
+.prevision{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;padding:0 16px;display:flex;flex-direction:column;gap:14px}
 #joursM svg{width:28px;height:22px}
 #joursM button{min-height:104px;gap:5px;padding:6px 0}
 #joursM small{font-size:15px;color:var(--brume);font-variant-numeric:lining-nums;letter-spacing:-.02em;white-space:nowrap}
@@ -296,12 +302,7 @@ dialog button{width:100%;margin-top:14px}
       <h3>Webcams</h3><div id="cams"></div>
     </div></details>
   <nav class="jours" id="joursM" aria-label="Jour de prévision"></nav>
-  <p class="de" id="lieuM"></p>
-  <div id="ciel"></div>
-  <section class="bloc" aria-label="Prévision par altitude"><table id="synthese"></table></section>
-  <section class="bloc" aria-label="Détail par altitude"><div class="alt" role="group" aria-label="Altitude"></div>
-    <h2>Pluie et neige</h2><div id="courbe"></div>
-    <h2>Source par source</h2><table id="sources"></table></section>
+  <div id="defilM"></div>
   <section class="bloc"><h2>Autres sites météo</h2>
     <a class="lien" href="https://weather.metoffice.gov.uk/specialist-forecasts/mountain/lake-district" target="_blank" rel="noopener">Met Office, montagne (en anglais)</a>
     <a class="lien" href="https://www.mwis.org.uk/forecasts/english-and-welsh/lake-district" target="_blank" rel="noopener">MWIS, Lake District (en anglais)</a>
@@ -600,12 +601,17 @@ choix('pas',[['16','Grosses'],['32','Normales'],['64','Fines']],segment,()=>rend
 choix('cadre',[['seul','Tracé seul'],['cadre','Cadre entier'],['photo','Avec la photo']],segment,()=>{});
 $('saisie').value=S.texte;
 $('saisie').addEventListener('input',e=>{S.texte=e.target.value;garder();majTexte()});
+history.scrollRestoration='manual';
+const places={}; // hauteur où l'on a laissé chaque onglet
+addEventListener('click',e=>{if(e.target.closest?.('.mini'))places.meteo=0}); // « voir le détail » d'un jour : depuis le haut
 function aller(){
+  const avant=document.querySelector('main:not([hidden])'),pages=[...document.querySelectorAll('.jour')];
+  if(avant){places[avant.id]=scrollY;if(avant.id==='programme')places.pages=pages.map(p=>p.scrollTop)}
   const h=location.hash.slice(1),o=['meteo','stories','texte','trace','moi'].includes(h)?h:'programme',v=document.body.classList.contains('ferme')&&(o==='programme'||o==='meteo')?'verrou':o;
   for(const m of document.querySelectorAll('main'))m.hidden=m.id!==v;
   $('tabs').hidden=['texte','trace','moi'].includes(v);
   for(const a of $('tabs').querySelectorAll('a'))a.hash==='#'+o?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
-  scrollTo(0,0);caler();dispatchEvent(new CustomEvent('vue',{detail:v}));
+  scrollTo(0,['texte','trace','moi'].includes(v)?0:places[v]||0);if(v==='programme')places.pages?.forEach((y,i)=>pages[i].scrollTop=y);caler();dispatchEvent(new CustomEvent('vue',{detail:v}));
 }
 window.LAKE={dessinerTitre,svgNotes,aller};
 addEventListener('hashchange',aller);aller();
@@ -614,9 +620,9 @@ document.fonts.load("100px 'Seize Pas'").then(pret,pret);
 if(!window.claude&&'serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
-<script src="leaflet.js?v=13"></script>
-<script src="direct.js?v=13"></script>
-<script src="meteo.js?v=13"></script>
-<script src="programme.js?v=13"></script>
+<script src="leaflet.js?v=14"></script>
+<script src="direct.js?v=14"></script>
+<script src="meteo.js?v=14"></script>
+<script src="programme.js?v=14"></script>
 </body>
 </html>

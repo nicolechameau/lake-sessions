@@ -165,6 +165,7 @@ addEventListener('direct',e=>{
 majDirect();
 addEventListener('meteo',majMini);
 addEventListener('vue',e=>{if(e.detail==='programme')aller(actif)});
+addEventListener('jourM',e=>{if(e.detail!==actif)aller(e.detail)}); // jour choisi dans la Météo
 new ResizeObserver(()=>{if(defil.clientWidth)aller(actif)}).observe(defil);
 TRAILS.forEach(x=>document.querySelector(`#j${x.d} .choix`).innerHTML=vuePlan(x));
 majMini();
