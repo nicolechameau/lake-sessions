@@ -16,6 +16,13 @@ const vu={};TRAILS.forEach(x=>vu[x.d]=choix[x.d]||'A');
 
 /* ---------- traces ---------- */
 const points=k=>{let a=0,b=0;const t=TRACES[k]?.t||[],o=[];for(let i=0;i<t.length;i+=2){a+=t[i];b+=t[i+1];o.push([a/1e5,b/1e5])}return o};
+/* Position sur la trace à une fraction f de sa longueur ; C : distances cumulées. */
+function longueurs(q){
+  const C=[0],K=Math.cos(q[0][0]*Math.PI/180);
+  for(let i=1;i<q.length;i++)C.push(C[i-1]+Math.hypot(q[i][0]-q[i-1][0],(q[i][1]-q[i-1][1])*K));
+  const T=C[C.length-1];
+  return{C,K,T,lieu:f=>{const s=f*T;let i=1;while(i<C.length-1&&C[i]<s)i++;const r=(s-C[i-1])/((C[i]-C[i-1])||1);return[q[i-1][0]+r*(q[i][0]-q[i-1][0]),q[i-1][1]+r*(q[i][1]-q[i-1][1])]}};
+}
 /* Profil : 320 altitudes à distance égale, du premier au dernier point du GPX. */
 function profil(k,coul,midi,W=680,H=242){
   const p=TRACES[k].p,km=TRACES[k].km,G=66,X=W-16,haut=52,bas=H-36;
@@ -32,12 +39,12 @@ function profil(k,coul,midi,W=680,H=242){
   return{x,y,G,X,haut,bas,H,svg:`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Profil d’altitude : de ${lo} à ${hi} mètres sur ${nombre(km)} kilomètres">${g}<path d="M${pts}L${X} ${bas}L${G} ${bas}Z" fill="${coul}" opacity=".28"/><path d="M${pts}" fill="none" stroke="${coul}" stroke-width="4" stroke-linejoin="round"/>${midi?.km?note(midi.km/km,'#E0A24A'):''}${note(m,'#DAD8D0')}<text class="haut" x="${Math.min(Math.max(x(m),G+44),X-44)}" y="${y(hi)-23}" text-anchor="middle">${hi} m</text><g class="curseur"></g></svg>`};
 }
 const TUILES=['https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenStreetMap, SRTM, OpenTopoMap (CC-BY-SA)'}];
-const FIN=L.divIcon({className:'pin nuit',iconSize:[22,16]}),DEBUT=L.divIcon({className:'pin',iconSize:[22,16]});
+const FIN=L.divIcon({className:'pin nuit',iconSize:[22,16]}),DEBUT=L.divIcon({className:'pin',iconSize:[22,16]}),MIDI=L.divIcon({className:'pin midi',iconSize:[18,18]});
 const carre=c=>L.divIcon({className:'pin carre '+c,iconSize:[14,14]}); // grande carte : repères discrets
-function tracer(map,k,actif,grand){
+function tracer(map,k,actif,grand,midi){
   const p=points(k);
   map.gr?.remove();
-  map.gr=L.layerGroup([L.polyline(p,{color:actif?'#DAD8D0':'#14181A',weight:8,interactive:false}),L.polyline(p,{color:actif?'#A84F27':'#A9B0AE',weight:4.5,interactive:false}),L.marker(p[0],{icon:grand?carre(''):DEBUT,interactive:false,keyboard:false}),L.marker(p[p.length-1],{icon:grand?carre('nuit'):FIN,interactive:false,keyboard:false})]).addTo(map);
+  map.gr=L.layerGroup([L.polyline(p,{color:actif?'#DAD8D0':'#14181A',weight:8,interactive:false}),L.polyline(p,{color:actif?'#A84F27':'#A9B0AE',weight:4.5,interactive:false}),L.marker(p[0],{icon:grand?carre(''):DEBUT,interactive:false,keyboard:false}),L.marker(p[p.length-1],{icon:grand?carre('nuit'):FIN,interactive:false,keyboard:false}),...(midi?.km?[L.marker(longueurs(p).lieu(Math.min(1,midi.km/TRACES[k].km)),{icon:MIDI,interactive:false,keyboard:false,zIndexOffset:500})]:[])]).addTo(map);
   map.fitBounds(L.latLngBounds(p),{paddingTopLeft:[22,22],paddingBottomRight:[22,58],animate:false});
 }
 const cartes={};
@@ -48,7 +55,7 @@ function carte(x){
     cartes[x.d]=L.map(c,{zoomControl:false,attributionControl:false,dragging:false,touchZoom:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,zoomSnap:.25});
     L.tileLayer(...TUILES).addTo(cartes[x.d]);
   }
-  cartes[x.d].invalidateSize({animate:false});tracer(cartes[x.d],x.i+k,choix[x.d]===k);
+  cartes[x.d].invalidateSize({animate:false});tracer(cartes[x.d],x.i+k,choix[x.d]===k,false,x.plans[k].midi);
 }
 let grande=null,ici=null,repere=null;
 /* Carte agrandie : un même repère glisse sur la carte et sur le profil. */
@@ -63,10 +70,7 @@ function agrandir(x){
   const n=p.length-1,U=[0],V=[0];
   for(let i=1;i<=n;i++){const e=p[i]-p[i-1];U.push(U[i-1]+Math.max(0,e));V.push(V[i-1]+Math.max(0,-e))}
   const su=plan.dp/(U[n]||1),sv=Math.max(0,plan.dp-(p[n]-p[0]))/(V[n]||1);
-  const q=points(t),C=[0],K=Math.cos(q[0][0]*Math.PI/180);
-  for(let i=1;i<q.length;i++)C.push(C[i-1]+Math.hypot(q[i][0]-q[i-1][0],(q[i][1]-q[i-1][1])*K));
-  const T=C[C.length-1];
-  const lieu=f=>{const s=f*T;let i=1;while(i<C.length-1&&C[i]<s)i++;const r=(s-C[i-1])/((C[i]-C[i-1])||1);return[q[i-1][0]+r*(q[i][0]-q[i-1][0]),q[i-1][1]+r*(q[i][1]-q[i-1][1])]};
+  const q=points(t),{C,K,T,lieu}=longueurs(q);
   /* point de la trace le plus proche du doigt ; à distance égale, celui qui prolonge la position actuelle */
   const proche=({lat,lng},libre)=>{let b=1/0,f=ici;for(let i=1;i<q.length;i++){const[a,c]=q[i-1],dy=q[i][0]-a,dx=(q[i][1]-c)*K,l=dy*dy+dx*dx,r=l?Math.max(0,Math.min(1,((lat-a)*dy+(lng-c)*K*dx)/l)):0,g=(C[i-1]+r*(C[i]-C[i-1]))/T,e=Math.hypot(lat-a-r*dy,(lng-c)*K-r*dx)/T+(libre?0:.04*Math.abs(g-ici));if(e<b){b=e;f=g}}return f};
   const cur=z.querySelector('.curseur');

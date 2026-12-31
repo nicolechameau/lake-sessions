@@ -13,8 +13,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lake">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="fonts.css?v=12">
-<link rel="stylesheet" href="leaflet.css?v=12">
+<link rel="stylesheet" href="fonts.css?v=13">
+<link rel="stylesheet" href="leaflet.css?v=13">
 <style>
 :root{--ardoise:#14181A;--ardoise2:#1E2427;--trait:#2A3236;--brume:#A9B0AE;--toison:#DAD8D0;--fougere:#A84F27;--lampe:#E0A24A}
 :root{--haut:env(safe-area-inset-top,0px)}
@@ -110,6 +110,7 @@ a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 .loupe{position:absolute;z-index:1;right:10px;bottom:10px;background:var(--ardoise);border-radius:9px;padding:8px 12px;font-size:17px}
 .pin{border-radius:5px;background:var(--toison);border:2px solid var(--ardoise)}
 .pin.nuit{background:var(--lampe)}
+.pin.midi{background:var(--lampe);border-radius:50%}
 .profil{margin:12px 14px 0}
 .profil svg{display:block;width:100%}
 .profil text{paint-order:stroke;stroke:var(--ardoise2);stroke-width:5px;fill:var(--brume);font-size:27px;font-variant-numeric:lining-nums}
@@ -613,9 +614,9 @@ document.fonts.load("100px 'Seize Pas'").then(pret,pret);
 if(!window.claude&&'serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
-<script src="leaflet.js?v=12"></script>
-<script src="direct.js?v=12"></script>
-<script src="meteo.js?v=12"></script>
-<script src="programme.js?v=12"></script>
+<script src="leaflet.js?v=13"></script>
+<script src="direct.js?v=13"></script>
+<script src="meteo.js?v=13"></script>
+<script src="programme.js?v=13"></script>
 </body>
 </html>

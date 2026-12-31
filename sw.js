@@ -1,6 +1,6 @@
 // À chaque mise à jour : changer CACHE ici et ?v= dans index.html.
 // Hors ligne : réseau d'abord (3 s au plus), sinon la dernière copie gardée sur le téléphone.
-const CACHE = 'lake-sessions-12';
+const CACHE = 'lake-sessions-13';
 const FICHIERS = ['./', 'fonts.css', 'leaflet.css', 'leaflet.js', 'direct.js', 'donnees.chiffre.json', 'meteo.js', 'programme.js', 'tarn.jpg', 'manifest.webmanifest', 'icone-180.png', 'icone-192.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
